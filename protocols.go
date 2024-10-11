@@ -1,5 +1,7 @@
 package main
 
+import _ "codeberg.org/tesselslate/wl"
+
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace zwp -out zwp/linux_dmabuf.go internal/stable/linux-dmabuf/linux-dmabuf-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace wp -out wp/presentation_time.go internal/stable/presentation-time/presentation-time.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace zwp -out zwp/tablet_v2.go internal/stable/tablet/tablet-v2.xml
