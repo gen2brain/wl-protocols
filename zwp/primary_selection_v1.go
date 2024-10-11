@@ -21,11 +21,7 @@
 
 package zwp
 
-import (
-	"fmt"
-
-	"codeberg.org/tesselslate/wl"
-)
+import "codeberg.org/tesselslate/wl"
 
 // # X primary selection emulation
 //
@@ -101,7 +97,7 @@ type PrimarySelectionDeviceV1Listener struct {
 	// event, the new wp_primary_selection_offer object will send
 	// wp_primary_selection_offer.offer events to describe the offered mime
 	// types.
-	DataOffer func(data any, offer PrimarySelectionOfferV1)
+	DataOffer func(data any, self PrimarySelectionDeviceV1, offer PrimarySelectionOfferV1) error
 
 	// # Advertise a new primary selection
 	//
@@ -114,7 +110,7 @@ type PrimarySelectionDeviceV1Listener struct {
 	// The data_offer is valid until a new offer or NULL is received
 	// or until the client loses keyboard focus. The client must destroy the
 	// previous selection data_offer, if any, upon receiving this event.
-	Selection func(data any, id PrimarySelectionOfferV1)
+	Selection func(data any, self PrimarySelectionDeviceV1, id PrimarySelectionOfferV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -135,39 +131,51 @@ func (o *PrimarySelectionDeviceV1) SetListener(listener PrimarySelectionDeviceV1
 }
 
 func dispatchPrimarySelectionDeviceV1DataOffer(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PrimarySelectionDeviceV1Listener).DataOffer
-	if F == nil {
-		return fmt.Errorf("PrimarySelectionDeviceV1.DataOffer has nil callback")
-	}
-
 	offer, err := M.ReadNewId(O, &PrimarySelectionOfferV1Interface)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "data_offer", wl.NewId(offer))
+	L, K := O.GetListener().(PrimarySelectionDeviceV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "data_offer", wl.NewId(offer))
+		return nil
 	}
-	F(O.GetData(), PrimarySelectionOfferV1(offer))
-	return nil
+
+	F := L.DataOffer
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "data_offer", wl.NewId(offer))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), PrimarySelectionDeviceV1(O), PrimarySelectionOfferV1(offer))
+	}
+	return R
 }
 
 func dispatchPrimarySelectionDeviceV1Selection(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PrimarySelectionDeviceV1Listener).Selection
-	if F == nil {
-		return fmt.Errorf("PrimarySelectionDeviceV1.Selection has nil callback")
-	}
-
 	id, err := M.ReadObject(O.GetDisplay(), true)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "selection", wl.Object(id))
+	L, K := O.GetListener().(PrimarySelectionDeviceV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "selection", wl.Object(id))
+		return nil
 	}
-	F(O.GetData(), PrimarySelectionOfferV1(id))
-	return nil
+
+	F := L.Selection
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "selection", wl.Object(id))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), PrimarySelectionDeviceV1(O), PrimarySelectionOfferV1(id))
+	}
+	return R
 }
 
 // # Set the primary selection
@@ -220,7 +228,7 @@ type PrimarySelectionOfferV1Listener struct {
 	// wp_primary_selection_offer through
 	// wp_primary_selection_device.data_offer. One event is sent per offered
 	// mime type.
-	Offer func(data any, mimeType string)
+	Offer func(data any, self PrimarySelectionOfferV1, mimeType string) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -241,21 +249,27 @@ func (o *PrimarySelectionOfferV1) SetListener(listener PrimarySelectionOfferV1Li
 }
 
 func dispatchPrimarySelectionOfferV1Offer(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PrimarySelectionOfferV1Listener).Offer
-	if F == nil {
-		return fmt.Errorf("PrimarySelectionOfferV1.Offer has nil callback")
-	}
-
 	mimeType, err := M.ReadString(false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "offer", mimeType)
+	L, K := O.GetListener().(PrimarySelectionOfferV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "offer", mimeType)
+		return nil
 	}
-	F(O.GetData(), mimeType)
-	return nil
+
+	F := L.Offer
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "offer", mimeType)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), PrimarySelectionOfferV1(O), mimeType)
+	}
+	return R
 }
 
 // # Request that the data is transferred
@@ -310,13 +324,13 @@ type PrimarySelectionSourceV1Listener struct {
 	// Request for the current primary selection contents from the client.
 	// Send the specified mime type over the passed file descriptor, then
 	// close it.
-	Send func(data any, mimeType string, fd int)
+	Send func(data any, self PrimarySelectionSourceV1, mimeType string, fd int) error
 
 	// # Request for primary selection contents was canceled
 	//
 	// This primary selection source is no longer valid. The client should
 	// clean up and destroy this primary selection source.
-	Cancelled func(data any)
+	Cancelled func(data any, self PrimarySelectionSourceV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -337,32 +351,48 @@ func (o *PrimarySelectionSourceV1) SetListener(listener PrimarySelectionSourceV1
 }
 
 func dispatchPrimarySelectionSourceV1Send(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PrimarySelectionSourceV1Listener).Send
-	if F == nil {
-		return fmt.Errorf("PrimarySelectionSourceV1.Send has nil callback")
-	}
-
 	mimeType, err := M.ReadString(false)
 	if err != nil {
 		return err
 	}
 	fd := M.ReadFd()
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "send", mimeType, fd)
+	L, K := O.GetListener().(PrimarySelectionSourceV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "send", mimeType, fd)
+		return nil
 	}
-	F(O.GetData(), mimeType, fd)
-	return nil
+
+	F := L.Send
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "send", mimeType, fd)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), PrimarySelectionSourceV1(O), mimeType, fd)
+	}
+	return R
 }
 
 func dispatchPrimarySelectionSourceV1Cancelled(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PrimarySelectionSourceV1Listener).Cancelled
-	if F == nil {
-		return fmt.Errorf("PrimarySelectionSourceV1.Cancelled has nil callback")
+
+	L, K := O.GetListener().(PrimarySelectionSourceV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "cancelled")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Cancelled
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "cancelled")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), PrimarySelectionSourceV1(O))
+	}
+	return R
 }
 
 // # Add an offered mime type

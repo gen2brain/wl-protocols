@@ -49,12 +49,12 @@ type ToplevelIconManagerV1Listener struct {
 	// A sequence of 'icon_size' events must be finished with a 'done' event.
 	// If the compositor has no size preferences, it must still send the
 	// 'done' event, without any preceding 'icon_size' events.
-	IconSize func(data any, size int32)
+	IconSize func(data any, self ToplevelIconManagerV1, size int32) error
 
 	// # All information has been sent
 	//
 	// This event is sent after all 'icon_size' events have been sent.
-	Done func(data any)
+	Done func(data any, self ToplevelIconManagerV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -75,31 +75,47 @@ func (o *ToplevelIconManagerV1) SetListener(listener ToplevelIconManagerV1Listen
 }
 
 func dispatchToplevelIconManagerV1IconSize(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ToplevelIconManagerV1Listener).IconSize
-	if F == nil {
-		return fmt.Errorf("ToplevelIconManagerV1.IconSize has nil callback")
-	}
-
 	size, err := M.ReadInt()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "icon_size", size)
+	L, K := O.GetListener().(ToplevelIconManagerV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "icon_size", size)
+		return nil
 	}
-	F(O.GetData(), size)
-	return nil
+
+	F := L.IconSize
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "icon_size", size)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ToplevelIconManagerV1(O), size)
+	}
+	return R
 }
 
 func dispatchToplevelIconManagerV1Done(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ToplevelIconManagerV1Listener).Done
-	if F == nil {
-		return fmt.Errorf("ToplevelIconManagerV1.Done has nil callback")
+
+	L, K := O.GetListener().(ToplevelIconManagerV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "done")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Done
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "done")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ToplevelIconManagerV1(O))
+	}
+	return R
 }
 
 // # Destroy the toplevel icon manager

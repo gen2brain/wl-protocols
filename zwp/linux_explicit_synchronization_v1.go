@@ -318,7 +318,7 @@ type LinuxBufferReleaseV1Listener struct {
 	// destroy the buffer.
 	//
 	// This event destroys the zwp_linux_buffer_release_v1 object.
-	FencedRelease func(data any, fence int)
+	FencedRelease func(data any, self LinuxBufferReleaseV1, fence int) error
 
 	// # Release buffer immediately
 	//
@@ -333,7 +333,7 @@ type LinuxBufferReleaseV1Listener struct {
 	// destroy the buffer.
 	//
 	// This event destroys the zwp_linux_buffer_release_v1 object.
-	ImmediateRelease func(data any)
+	ImmediateRelease func(data any, self LinuxBufferReleaseV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -359,30 +359,46 @@ func (o *LinuxBufferReleaseV1) SetListener(listener LinuxBufferReleaseV1Listener
 }
 
 func dispatchLinuxBufferReleaseV1FencedRelease(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(LinuxBufferReleaseV1Listener).FencedRelease
-	if F == nil {
-		return fmt.Errorf("LinuxBufferReleaseV1.FencedRelease has nil callback")
-	}
-
 	fence := M.ReadFd()
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "fenced_release", fence)
+	L, K := O.GetListener().(LinuxBufferReleaseV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "fenced_release", fence)
+		return nil
 	}
-	F(O.GetData(), fence)
+
+	F := L.FencedRelease
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "fenced_release", fence)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), LinuxBufferReleaseV1(O), fence)
+	}
 	O.Destroy()
 
-	return nil
+	return R
 }
 
 func dispatchLinuxBufferReleaseV1ImmediateRelease(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(LinuxBufferReleaseV1Listener).ImmediateRelease
-	if F == nil {
-		return fmt.Errorf("LinuxBufferReleaseV1.ImmediateRelease has nil callback")
+
+	L, K := O.GetListener().(LinuxBufferReleaseV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "immediate_release")
+		return nil
 	}
 
-	F(O.GetData())
+	F := L.ImmediateRelease
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "immediate_release")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), LinuxBufferReleaseV1(O))
+	}
 	O.Destroy()
 
-	return nil
+	return R
 }

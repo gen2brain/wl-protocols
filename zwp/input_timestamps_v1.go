@@ -21,11 +21,7 @@
 
 package zwp
 
-import (
-	"fmt"
-
-	"codeberg.org/tesselslate/wl"
-)
+import "codeberg.org/tesselslate/wl"
 
 // # Context object for high-resolution input timestamps
 //
@@ -154,7 +150,7 @@ type InputTimestampsV1Listener struct {
 	// tv_sec which is a 64-bit value combined from tv_sec_hi and tv_sec_lo,
 	// and the additional fractional part in tv_nsec as nanoseconds. Hence,
 	// for valid timestamps tv_nsec must be in [0, 999999999].
-	Timestamp func(data any, tvSecHi uint32, tvSecLo uint32, tvNsec uint32)
+	Timestamp func(data any, self InputTimestampsV1, tvSecHi uint32, tvSecLo uint32, tvNsec uint32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -175,11 +171,6 @@ func (o *InputTimestampsV1) SetListener(listener InputTimestampsV1Listener, data
 }
 
 func dispatchInputTimestampsV1Timestamp(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(InputTimestampsV1Listener).Timestamp
-	if F == nil {
-		return fmt.Errorf("InputTimestampsV1.Timestamp has nil callback")
-	}
-
 	tvSecHi, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -193,11 +184,22 @@ func dispatchInputTimestampsV1Timestamp(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "timestamp", tvSecHi, tvSecLo, tvNsec)
+	L, K := O.GetListener().(InputTimestampsV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "timestamp", tvSecHi, tvSecLo, tvNsec)
+		return nil
 	}
-	F(O.GetData(), tvSecHi, tvSecLo, tvNsec)
-	return nil
+
+	F := L.Timestamp
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "timestamp", tvSecHi, tvSecLo, tvNsec)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), InputTimestampsV1(O), tvSecHi, tvSecLo, tvNsec)
+	}
+	return R
 }
 
 // # Destroy the input timestamps object

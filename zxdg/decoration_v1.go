@@ -121,7 +121,7 @@ type ToplevelDecorationV1Listener struct {
 	//
 	// A configure event can be sent at any time. The specified mode must be
 	// obeyed by the client.
-	Configure func(data any, mode ToplevelDecorationV1Mode)
+	Configure func(data any, self ToplevelDecorationV1, mode ToplevelDecorationV1Mode) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -186,21 +186,27 @@ func (v ToplevelDecorationV1Mode) String() string {
 }
 
 func dispatchToplevelDecorationV1Configure(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ToplevelDecorationV1Listener).Configure
-	if F == nil {
-		return fmt.Errorf("ToplevelDecorationV1.Configure has nil callback")
-	}
-
 	mode, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "configure", uint32(mode))
+	L, K := O.GetListener().(ToplevelDecorationV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "configure", uint32(mode))
+		return nil
 	}
-	F(O.GetData(), ToplevelDecorationV1Mode(mode))
-	return nil
+
+	F := L.Configure
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "configure", uint32(mode))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ToplevelDecorationV1(O), ToplevelDecorationV1Mode(mode))
+	}
+	return R
 }
 
 // # Destroy the decoration object

@@ -77,7 +77,7 @@ type FullscreenShellV1Listener struct {
 	// advantage of any of these capabilities, they should use a
 	// wl_display.sync request immediately after binding to ensure that they
 	// receive all the capability events.
-	Capability func(data any, capability FullscreenShellV1Capability)
+	Capability func(data any, self FullscreenShellV1, capability FullscreenShellV1Capability) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -190,21 +190,27 @@ func (v FullscreenShellV1Error) String() string {
 }
 
 func dispatchFullscreenShellV1Capability(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(FullscreenShellV1Listener).Capability
-	if F == nil {
-		return fmt.Errorf("FullscreenShellV1.Capability has nil callback")
-	}
-
 	capability, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "capability", uint32(capability))
+	L, K := O.GetListener().(FullscreenShellV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "capability", uint32(capability))
+		return nil
 	}
-	F(O.GetData(), FullscreenShellV1Capability(capability))
-	return nil
+
+	F := L.Capability
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "capability", uint32(capability))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), FullscreenShellV1(O), FullscreenShellV1Capability(capability))
+	}
+	return R
 }
 
 // # Release the wl_fullscreen_shell interface
@@ -333,7 +339,7 @@ type FullscreenShellModeFeedbackV1Listener struct {
 	//
 	// Upon receiving this event, the client should destroy the
 	// wl_fullscreen_shell_mode_feedback object.
-	ModeSuccessful func(data any)
+	ModeSuccessful func(data any, self FullscreenShellModeFeedbackV1) error
 
 	// # Mode switch failed
 	//
@@ -343,7 +349,7 @@ type FullscreenShellModeFeedbackV1Listener struct {
 	//
 	// Upon receiving this event, the client should destroy the
 	// wl_fullscreen_shell_mode_feedback object.
-	ModeFailed func(data any)
+	ModeFailed func(data any, self FullscreenShellModeFeedbackV1) error
 
 	// # Mode switch cancelled
 	//
@@ -353,7 +359,7 @@ type FullscreenShellModeFeedbackV1Listener struct {
 	//
 	// Upon receiving this event, the client should destroy the
 	// wl_fullscreen_shell_mode_feedback object.
-	PresentCancelled func(data any)
+	PresentCancelled func(data any, self FullscreenShellModeFeedbackV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -379,37 +385,67 @@ func (o *FullscreenShellModeFeedbackV1) SetListener(listener FullscreenShellMode
 }
 
 func dispatchFullscreenShellModeFeedbackV1ModeSuccessful(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(FullscreenShellModeFeedbackV1Listener).ModeSuccessful
-	if F == nil {
-		return fmt.Errorf("FullscreenShellModeFeedbackV1.ModeSuccessful has nil callback")
+
+	L, K := O.GetListener().(FullscreenShellModeFeedbackV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "mode_successful")
+		return nil
 	}
 
-	F(O.GetData())
+	F := L.ModeSuccessful
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "mode_successful")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), FullscreenShellModeFeedbackV1(O))
+	}
 	O.Destroy()
 
-	return nil
+	return R
 }
 
 func dispatchFullscreenShellModeFeedbackV1ModeFailed(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(FullscreenShellModeFeedbackV1Listener).ModeFailed
-	if F == nil {
-		return fmt.Errorf("FullscreenShellModeFeedbackV1.ModeFailed has nil callback")
+
+	L, K := O.GetListener().(FullscreenShellModeFeedbackV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "mode_failed")
+		return nil
 	}
 
-	F(O.GetData())
+	F := L.ModeFailed
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "mode_failed")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), FullscreenShellModeFeedbackV1(O))
+	}
 	O.Destroy()
 
-	return nil
+	return R
 }
 
 func dispatchFullscreenShellModeFeedbackV1PresentCancelled(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(FullscreenShellModeFeedbackV1Listener).PresentCancelled
-	if F == nil {
-		return fmt.Errorf("FullscreenShellModeFeedbackV1.PresentCancelled has nil callback")
+
+	L, K := O.GetListener().(FullscreenShellModeFeedbackV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "present_cancelled")
+		return nil
 	}
 
-	F(O.GetData())
+	F := L.PresentCancelled
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "present_cancelled")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), FullscreenShellModeFeedbackV1(O))
+	}
 	O.Destroy()
 
-	return nil
+	return R
 }

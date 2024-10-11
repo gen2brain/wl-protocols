@@ -139,7 +139,7 @@ type SessionLockV1Listener struct {
 	//
 	// If this event is sent, making the destroy request is a protocol error,
 	// the lock object must be destroyed using the unlock_and_destroy request.
-	Locked func(data any)
+	Locked func(data any, self SessionLockV1) error
 
 	// # The session lock object should be destroyed
 	//
@@ -165,7 +165,7 @@ type SessionLockV1Listener struct {
 	// Upon receiving this event, the client should make either the destroy
 	// request or the unlock_and_destroy request, depending on whether or
 	// not the locked event was received on this object.
-	Finished func(data any)
+	Finished func(data any, self SessionLockV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -211,23 +211,43 @@ func (v SessionLockV1Error) String() string {
 }
 
 func dispatchSessionLockV1Locked(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(SessionLockV1Listener).Locked
-	if F == nil {
-		return fmt.Errorf("SessionLockV1.Locked has nil callback")
+
+	L, K := O.GetListener().(SessionLockV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "locked")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Locked
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "locked")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), SessionLockV1(O))
+	}
+	return R
 }
 
 func dispatchSessionLockV1Finished(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(SessionLockV1Listener).Finished
-	if F == nil {
-		return fmt.Errorf("SessionLockV1.Finished has nil callback")
+
+	L, K := O.GetListener().(SessionLockV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "finished")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Finished
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "finished")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), SessionLockV1(O))
+	}
+	return R
 }
 
 // # Destroy the session lock
@@ -346,7 +366,7 @@ type SessionLockSurfaceV1Listener struct {
 	// The width and height are in surface-local coordinates and are exact
 	// requirements. Failing to match these surface dimensions in the next
 	// commit after acking a configure is a protocol error.
-	Configure func(data any, serial uint32, width uint32, height uint32)
+	Configure func(data any, self SessionLockSurfaceV1, serial uint32, width uint32, height uint32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -391,11 +411,6 @@ func (v SessionLockSurfaceV1Error) String() string {
 }
 
 func dispatchSessionLockSurfaceV1Configure(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(SessionLockSurfaceV1Listener).Configure
-	if F == nil {
-		return fmt.Errorf("SessionLockSurfaceV1.Configure has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -409,11 +424,22 @@ func dispatchSessionLockSurfaceV1Configure(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "configure", serial, width, height)
+	L, K := O.GetListener().(SessionLockSurfaceV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "configure", serial, width, height)
+		return nil
 	}
-	F(O.GetData(), serial, width, height)
-	return nil
+
+	F := L.Configure
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "configure", serial, width, height)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), SessionLockSurfaceV1(O), serial, width, height)
+	}
+	return R
 }
 
 // # Destroy the lock surface object

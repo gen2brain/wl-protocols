@@ -22,11 +22,7 @@
 
 package ext
 
-import (
-	"fmt"
-
-	"codeberg.org/tesselslate/wl"
-)
+import "codeberg.org/tesselslate/wl"
 
 // # Idle notification manager
 //
@@ -110,7 +106,7 @@ type IdleNotificationV1Listener struct {
 	//
 	// It's a compositor protocol error to send this event twice without a
 	// resumed event in-between.
-	Idled func(data any)
+	Idled func(data any, self IdleNotificationV1) error
 
 	// # Notification object is no longer idle
 	//
@@ -119,7 +115,7 @@ type IdleNotificationV1Listener struct {
 	// It's a compositor protocol error to send this event twice without an
 	// idled event in-between. It's a compositor protocol error to send this
 	// event prior to any idled event.
-	Resumed func(data any)
+	Resumed func(data any, self IdleNotificationV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -140,23 +136,43 @@ func (o *IdleNotificationV1) SetListener(listener IdleNotificationV1Listener, da
 }
 
 func dispatchIdleNotificationV1Idled(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(IdleNotificationV1Listener).Idled
-	if F == nil {
-		return fmt.Errorf("IdleNotificationV1.Idled has nil callback")
+
+	L, K := O.GetListener().(IdleNotificationV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "idled")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Idled
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "idled")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), IdleNotificationV1(O))
+	}
+	return R
 }
 
 func dispatchIdleNotificationV1Resumed(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(IdleNotificationV1Listener).Resumed
-	if F == nil {
-		return fmt.Errorf("IdleNotificationV1.Resumed has nil callback")
+
+	L, K := O.GetListener().(IdleNotificationV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "resumed")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Resumed
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "resumed")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), IdleNotificationV1(O))
+	}
+	return R
 }
 
 // # Destroy the notification object

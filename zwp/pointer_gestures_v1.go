@@ -1,10 +1,6 @@
 package zwp
 
-import (
-	"fmt"
-
-	"codeberg.org/tesselslate/wl"
-)
+import "codeberg.org/tesselslate/wl"
 
 // # Touchpad gestures
 //
@@ -128,7 +124,7 @@ type PointerGestureSwipeV1Listener struct {
 	//
 	// This event is sent when a multi-finger swipe gesture is detected
 	// on the device.
-	Begin func(data any, serial uint32, time uint32, surface wl.Surface, fingers uint32)
+	Begin func(data any, self PointerGestureSwipeV1, serial uint32, time uint32, surface wl.Surface, fingers uint32) error
 
 	// # Multi-finger swipe motion
 	//
@@ -137,7 +133,7 @@ type PointerGestureSwipeV1Listener struct {
 	//
 	// The dx and dy coordinates are relative coordinates of the logical
 	// center of the gesture compared to the previous event.
-	Update func(data any, time uint32, dx float64, dy float64)
+	Update func(data any, self PointerGestureSwipeV1, time uint32, dx float64, dy float64) error
 
 	// # Multi-finger swipe end
 	//
@@ -148,7 +144,7 @@ type PointerGestureSwipeV1Listener struct {
 	// When a gesture is cancelled, the client should undo state changes
 	// caused by this gesture. What causes a gesture to be cancelled is
 	// implementation-dependent.
-	End func(data any, serial uint32, time uint32, cancelled int32)
+	End func(data any, self PointerGestureSwipeV1, serial uint32, time uint32, cancelled int32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -169,11 +165,6 @@ func (o *PointerGestureSwipeV1) SetListener(listener PointerGestureSwipeV1Listen
 }
 
 func dispatchPointerGestureSwipeV1Begin(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PointerGestureSwipeV1Listener).Begin
-	if F == nil {
-		return fmt.Errorf("PointerGestureSwipeV1.Begin has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -191,19 +182,25 @@ func dispatchPointerGestureSwipeV1Begin(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "begin", serial, time, wl.Object(surface), fingers)
+	L, K := O.GetListener().(PointerGestureSwipeV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "begin", serial, time, wl.Object(surface), fingers)
+		return nil
 	}
-	F(O.GetData(), serial, time, wl.Surface(surface), fingers)
-	return nil
+
+	F := L.Begin
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "begin", serial, time, wl.Object(surface), fingers)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), PointerGestureSwipeV1(O), serial, time, wl.Surface(surface), fingers)
+	}
+	return R
 }
 
 func dispatchPointerGestureSwipeV1Update(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PointerGestureSwipeV1Listener).Update
-	if F == nil {
-		return fmt.Errorf("PointerGestureSwipeV1.Update has nil callback")
-	}
-
 	time, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -217,19 +214,25 @@ func dispatchPointerGestureSwipeV1Update(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "update", time, dx, dy)
+	L, K := O.GetListener().(PointerGestureSwipeV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "update", time, dx, dy)
+		return nil
 	}
-	F(O.GetData(), time, dx, dy)
-	return nil
+
+	F := L.Update
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "update", time, dx, dy)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), PointerGestureSwipeV1(O), time, dx, dy)
+	}
+	return R
 }
 
 func dispatchPointerGestureSwipeV1End(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PointerGestureSwipeV1Listener).End
-	if F == nil {
-		return fmt.Errorf("PointerGestureSwipeV1.End has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -243,11 +246,22 @@ func dispatchPointerGestureSwipeV1End(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "end", serial, time, cancelled)
+	L, K := O.GetListener().(PointerGestureSwipeV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "end", serial, time, cancelled)
+		return nil
 	}
-	F(O.GetData(), serial, time, cancelled)
-	return nil
+
+	F := L.End
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "end", serial, time, cancelled)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), PointerGestureSwipeV1(O), serial, time, cancelled)
+	}
+	return R
 }
 
 // Destroy the pointer swipe gesture object
@@ -287,7 +301,7 @@ type PointerGesturePinchV1Listener struct {
 	//
 	// This event is sent when a multi-finger pinch gesture is detected
 	// on the device.
-	Begin func(data any, serial uint32, time uint32, surface wl.Surface, fingers uint32)
+	Begin func(data any, self PointerGesturePinchV1, serial uint32, time uint32, surface wl.Surface, fingers uint32) error
 
 	// # Multi-finger pinch motion
 	//
@@ -303,7 +317,7 @@ type PointerGesturePinchV1Listener struct {
 	//
 	// The rotation is the relative angle in degrees clockwise compared to the previous
 	// pointer_gesture_pinch.begin or pointer_gesture_pinch.update event.
-	Update func(data any, time uint32, dx float64, dy float64, scale float64, rotation float64)
+	Update func(data any, self PointerGesturePinchV1, time uint32, dx float64, dy float64, scale float64, rotation float64) error
 
 	// # Multi-finger pinch end
 	//
@@ -314,7 +328,7 @@ type PointerGesturePinchV1Listener struct {
 	// When a gesture is cancelled, the client should undo state changes
 	// caused by this gesture. What causes a gesture to be cancelled is
 	// implementation-dependent.
-	End func(data any, serial uint32, time uint32, cancelled int32)
+	End func(data any, self PointerGesturePinchV1, serial uint32, time uint32, cancelled int32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -335,11 +349,6 @@ func (o *PointerGesturePinchV1) SetListener(listener PointerGesturePinchV1Listen
 }
 
 func dispatchPointerGesturePinchV1Begin(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PointerGesturePinchV1Listener).Begin
-	if F == nil {
-		return fmt.Errorf("PointerGesturePinchV1.Begin has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -357,19 +366,25 @@ func dispatchPointerGesturePinchV1Begin(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "begin", serial, time, wl.Object(surface), fingers)
+	L, K := O.GetListener().(PointerGesturePinchV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "begin", serial, time, wl.Object(surface), fingers)
+		return nil
 	}
-	F(O.GetData(), serial, time, wl.Surface(surface), fingers)
-	return nil
+
+	F := L.Begin
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "begin", serial, time, wl.Object(surface), fingers)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), PointerGesturePinchV1(O), serial, time, wl.Surface(surface), fingers)
+	}
+	return R
 }
 
 func dispatchPointerGesturePinchV1Update(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PointerGesturePinchV1Listener).Update
-	if F == nil {
-		return fmt.Errorf("PointerGesturePinchV1.Update has nil callback")
-	}
-
 	time, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -391,19 +406,25 @@ func dispatchPointerGesturePinchV1Update(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "update", time, dx, dy, scale, rotation)
+	L, K := O.GetListener().(PointerGesturePinchV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "update", time, dx, dy, scale, rotation)
+		return nil
 	}
-	F(O.GetData(), time, dx, dy, scale, rotation)
-	return nil
+
+	F := L.Update
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "update", time, dx, dy, scale, rotation)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), PointerGesturePinchV1(O), time, dx, dy, scale, rotation)
+	}
+	return R
 }
 
 func dispatchPointerGesturePinchV1End(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PointerGesturePinchV1Listener).End
-	if F == nil {
-		return fmt.Errorf("PointerGesturePinchV1.End has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -417,11 +438,22 @@ func dispatchPointerGesturePinchV1End(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "end", serial, time, cancelled)
+	L, K := O.GetListener().(PointerGesturePinchV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "end", serial, time, cancelled)
+		return nil
 	}
-	F(O.GetData(), serial, time, cancelled)
-	return nil
+
+	F := L.End
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "end", serial, time, cancelled)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), PointerGesturePinchV1(O), serial, time, cancelled)
+	}
+	return R
 }
 
 // Destroy the pinch gesture object
@@ -462,7 +494,7 @@ type PointerGestureHoldV1Listener struct {
 	// # Multi-finger hold begin
 	//
 	// This event is sent when a hold gesture is detected on the device.
-	Begin func(data any, serial uint32, time uint32, surface wl.Surface, fingers uint32)
+	Begin func(data any, self PointerGestureHoldV1, serial uint32, time uint32, surface wl.Surface, fingers uint32) error
 
 	// # Multi-finger hold end
 	//
@@ -475,7 +507,7 @@ type PointerGestureHoldV1Listener struct {
 	// When a gesture is cancelled, the client may need to undo state changes
 	// caused by this gesture. What causes a gesture to be cancelled is
 	// implementation-dependent.
-	End func(data any, serial uint32, time uint32, cancelled int32)
+	End func(data any, self PointerGestureHoldV1, serial uint32, time uint32, cancelled int32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -496,11 +528,6 @@ func (o *PointerGestureHoldV1) SetListener(listener PointerGestureHoldV1Listener
 }
 
 func dispatchPointerGestureHoldV1Begin(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PointerGestureHoldV1Listener).Begin
-	if F == nil {
-		return fmt.Errorf("PointerGestureHoldV1.Begin has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -518,19 +545,25 @@ func dispatchPointerGestureHoldV1Begin(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "begin", serial, time, wl.Object(surface), fingers)
+	L, K := O.GetListener().(PointerGestureHoldV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "begin", serial, time, wl.Object(surface), fingers)
+		return nil
 	}
-	F(O.GetData(), serial, time, wl.Surface(surface), fingers)
-	return nil
+
+	F := L.Begin
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "begin", serial, time, wl.Object(surface), fingers)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), PointerGestureHoldV1(O), serial, time, wl.Surface(surface), fingers)
+	}
+	return R
 }
 
 func dispatchPointerGestureHoldV1End(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PointerGestureHoldV1Listener).End
-	if F == nil {
-		return fmt.Errorf("PointerGestureHoldV1.End has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -544,11 +577,22 @@ func dispatchPointerGestureHoldV1End(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "end", serial, time, cancelled)
+	L, K := O.GetListener().(PointerGestureHoldV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "end", serial, time, cancelled)
+		return nil
 	}
-	F(O.GetData(), serial, time, cancelled)
-	return nil
+
+	F := L.End
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "end", serial, time, cancelled)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), PointerGestureHoldV1(O), serial, time, cancelled)
+	}
+	return R
 }
 
 // Destroy the hold gesture object

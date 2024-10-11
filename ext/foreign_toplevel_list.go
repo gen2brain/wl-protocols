@@ -26,11 +26,7 @@
 
 package ext
 
-import (
-	"fmt"
-
-	"codeberg.org/tesselslate/wl"
-)
+import "codeberg.org/tesselslate/wl"
 
 // # List toplevels
 //
@@ -63,7 +59,7 @@ type ForeignToplevelListV1Listener struct {
 	// ext_foreign_toplevel_handle_v1. The compositor will use the
 	// ext_foreign_toplevel_handle_v1.done event to indicate when all data has
 	// been sent.
-	Toplevel func(data any, toplevel ForeignToplevelHandleV1)
+	Toplevel func(data any, self ForeignToplevelListV1, toplevel ForeignToplevelHandleV1) error
 
 	// # The compositor has finished with the toplevel manager
 	//
@@ -72,7 +68,7 @@ type ForeignToplevelListV1Listener struct {
 	// See ext_foreign_toplevel_list_v1.destroy for more information.
 	//
 	// The compositor must not send any more toplevel events after this event.
-	Finished func(data any)
+	Finished func(data any, self ForeignToplevelListV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -93,31 +89,47 @@ func (o *ForeignToplevelListV1) SetListener(listener ForeignToplevelListV1Listen
 }
 
 func dispatchForeignToplevelListV1Toplevel(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ForeignToplevelListV1Listener).Toplevel
-	if F == nil {
-		return fmt.Errorf("ForeignToplevelListV1.Toplevel has nil callback")
-	}
-
 	toplevel, err := M.ReadNewId(O, &ForeignToplevelHandleV1Interface)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "toplevel", wl.NewId(toplevel))
+	L, K := O.GetListener().(ForeignToplevelListV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "toplevel", wl.NewId(toplevel))
+		return nil
 	}
-	F(O.GetData(), ForeignToplevelHandleV1(toplevel))
-	return nil
+
+	F := L.Toplevel
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "toplevel", wl.NewId(toplevel))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ForeignToplevelListV1(O), ForeignToplevelHandleV1(toplevel))
+	}
+	return R
 }
 
 func dispatchForeignToplevelListV1Finished(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ForeignToplevelListV1Listener).Finished
-	if F == nil {
-		return fmt.Errorf("ForeignToplevelListV1.Finished has nil callback")
+
+	L, K := O.GetListener().(ForeignToplevelListV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "finished")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Finished
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "finished")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ForeignToplevelListV1(O))
+	}
+	return R
 }
 
 // # Stop sending events
@@ -176,7 +188,7 @@ type ForeignToplevelHandleV1Listener struct {
 	//
 	// Other protocols which extend the ext_foreign_toplevel_handle_v1
 	// interface must also ignore requests other than destructors.
-	Closed func(data any)
+	Closed func(data any, self ForeignToplevelHandleV1) error
 
 	// # All information about the toplevel has been sent
 	//
@@ -190,7 +202,7 @@ type ForeignToplevelHandleV1Listener struct {
 	//
 	// This event must not be sent after the ext_foreign_toplevel_handle_v1.closed
 	// event.
-	Done func(data any)
+	Done func(data any, self ForeignToplevelHandleV1) error
 
 	// # Title change
 	//
@@ -198,7 +210,7 @@ type ForeignToplevelHandleV1Listener struct {
 	//
 	// The configured state must not be applied immediately. See
 	// ext_foreign_toplevel_handle_v1.done for details.
-	Title func(data any, title string)
+	Title func(data any, self ForeignToplevelHandleV1, title string) error
 
 	// # app_id change
 	//
@@ -206,7 +218,7 @@ type ForeignToplevelHandleV1Listener struct {
 	//
 	// The configured state must not be applied immediately. See
 	// ext_foreign_toplevel_handle_v1.done for details.
-	AppId func(data any, appId string)
+	AppId func(data any, self ForeignToplevelHandleV1, appId string) error
 
 	// # A stable identifier for a toplevel
 	//
@@ -230,7 +242,7 @@ type ForeignToplevelHandleV1Listener struct {
 	// compositor includes an opaque generation value in identifiers. How the
 	// generation value is used when generating the identifier is implementation
 	// dependent.
-	Identifier func(data any, identifier string)
+	Identifier func(data any, self ForeignToplevelHandleV1, identifier string) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -251,77 +263,115 @@ func (o *ForeignToplevelHandleV1) SetListener(listener ForeignToplevelHandleV1Li
 }
 
 func dispatchForeignToplevelHandleV1Closed(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ForeignToplevelHandleV1Listener).Closed
-	if F == nil {
-		return fmt.Errorf("ForeignToplevelHandleV1.Closed has nil callback")
+
+	L, K := O.GetListener().(ForeignToplevelHandleV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "closed")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Closed
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "closed")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ForeignToplevelHandleV1(O))
+	}
+	return R
 }
 
 func dispatchForeignToplevelHandleV1Done(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ForeignToplevelHandleV1Listener).Done
-	if F == nil {
-		return fmt.Errorf("ForeignToplevelHandleV1.Done has nil callback")
+
+	L, K := O.GetListener().(ForeignToplevelHandleV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "done")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Done
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "done")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ForeignToplevelHandleV1(O))
+	}
+	return R
 }
 
 func dispatchForeignToplevelHandleV1Title(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ForeignToplevelHandleV1Listener).Title
-	if F == nil {
-		return fmt.Errorf("ForeignToplevelHandleV1.Title has nil callback")
-	}
-
 	title, err := M.ReadString(false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "title", title)
+	L, K := O.GetListener().(ForeignToplevelHandleV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "title", title)
+		return nil
 	}
-	F(O.GetData(), title)
-	return nil
+
+	F := L.Title
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "title", title)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ForeignToplevelHandleV1(O), title)
+	}
+	return R
 }
 
 func dispatchForeignToplevelHandleV1AppId(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ForeignToplevelHandleV1Listener).AppId
-	if F == nil {
-		return fmt.Errorf("ForeignToplevelHandleV1.AppId has nil callback")
-	}
-
 	appId, err := M.ReadString(false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "app_id", appId)
+	L, K := O.GetListener().(ForeignToplevelHandleV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "app_id", appId)
+		return nil
 	}
-	F(O.GetData(), appId)
-	return nil
+
+	F := L.AppId
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "app_id", appId)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ForeignToplevelHandleV1(O), appId)
+	}
+	return R
 }
 
 func dispatchForeignToplevelHandleV1Identifier(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ForeignToplevelHandleV1Listener).Identifier
-	if F == nil {
-		return fmt.Errorf("ForeignToplevelHandleV1.Identifier has nil callback")
-	}
-
 	identifier, err := M.ReadString(false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "identifier", identifier)
+	L, K := O.GetListener().(ForeignToplevelHandleV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "identifier", identifier)
+		return nil
 	}
-	F(O.GetData(), identifier)
-	return nil
+
+	F := L.Identifier
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "identifier", identifier)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ForeignToplevelHandleV1(O), identifier)
+	}
+	return R
 }
 
 // # Destroy the ext_foreign_toplevel_handle_v1 object

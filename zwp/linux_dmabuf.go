@@ -109,7 +109,7 @@ type LinuxDmabufV1Listener struct {
 	// Starting version 4, the format event is deprecated and must not be
 	// sent by compositors. Instead, use get_default_feedback or
 	// get_surface_feedback.
-	Format func(data any, format uint32)
+	Format func(data any, self LinuxDmabufV1, format uint32) error
 
 	// # Supported buffer format modifier
 	//
@@ -136,7 +136,7 @@ type LinuxDmabufV1Listener struct {
 	// Starting version 4, the modifier event is deprecated and must not be
 	// sent by compositors. Instead, use get_default_feedback or
 	// get_surface_feedback.
-	Modifier func(data any, format uint32, modifierHi uint32, modifierLo uint32)
+	Modifier func(data any, self LinuxDmabufV1, format uint32, modifierHi uint32, modifierLo uint32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -157,29 +157,30 @@ func (o *LinuxDmabufV1) SetListener(listener LinuxDmabufV1Listener, data any) {
 }
 
 func dispatchLinuxDmabufV1Format(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(LinuxDmabufV1Listener).Format
-	if F == nil {
-		return fmt.Errorf("LinuxDmabufV1.Format has nil callback")
-	}
-
 	format, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "format", format)
+	L, K := O.GetListener().(LinuxDmabufV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "format", format)
+		return nil
 	}
-	F(O.GetData(), format)
-	return nil
+
+	F := L.Format
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "format", format)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), LinuxDmabufV1(O), format)
+	}
+	return R
 }
 
 func dispatchLinuxDmabufV1Modifier(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(LinuxDmabufV1Listener).Modifier
-	if F == nil {
-		return fmt.Errorf("LinuxDmabufV1.Modifier has nil callback")
-	}
-
 	format, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -193,11 +194,22 @@ func dispatchLinuxDmabufV1Modifier(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "modifier", format, modifierHi, modifierLo)
+	L, K := O.GetListener().(LinuxDmabufV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "modifier", format, modifierHi, modifierLo)
+		return nil
 	}
-	F(O.GetData(), format, modifierHi, modifierLo)
-	return nil
+
+	F := L.Modifier
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "modifier", format, modifierHi, modifierLo)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), LinuxDmabufV1(O), format, modifierHi, modifierLo)
+	}
+	return R
 }
 
 // # Unbind the factory
@@ -302,7 +314,7 @@ type LinuxBufferParamsV1Listener struct {
 	//
 	// Upon receiving this event, the client should destroy the
 	// zwp_linux_buffer_params_v1 object.
-	Created func(data any, buffer wl.Buffer)
+	Created func(data any, self LinuxBufferParamsV1, buffer wl.Buffer) error
 
 	// # Buffer creation failed
 	//
@@ -312,7 +324,7 @@ type LinuxBufferParamsV1Listener struct {
 	//
 	// Upon receiving this event, the client should destroy the
 	// zwp_linux_buffer_params_v1 object.
-	Failed func(data any)
+	Failed func(data any, self LinuxBufferParamsV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -373,31 +385,47 @@ func (v LinuxBufferParamsV1Flags) String() string {
 }
 
 func dispatchLinuxBufferParamsV1Created(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(LinuxBufferParamsV1Listener).Created
-	if F == nil {
-		return fmt.Errorf("LinuxBufferParamsV1.Created has nil callback")
-	}
-
 	buffer, err := M.ReadNewId(O, &wl.BufferInterface)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "created", wl.NewId(buffer))
+	L, K := O.GetListener().(LinuxBufferParamsV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "created", wl.NewId(buffer))
+		return nil
 	}
-	F(O.GetData(), wl.Buffer(buffer))
-	return nil
+
+	F := L.Created
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "created", wl.NewId(buffer))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), LinuxBufferParamsV1(O), wl.Buffer(buffer))
+	}
+	return R
 }
 
 func dispatchLinuxBufferParamsV1Failed(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(LinuxBufferParamsV1Listener).Failed
-	if F == nil {
-		return fmt.Errorf("LinuxBufferParamsV1.Failed has nil callback")
+
+	L, K := O.GetListener().(LinuxBufferParamsV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "failed")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Failed
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "failed")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), LinuxBufferParamsV1(O))
+	}
+	return R
 }
 
 // # Delete this object, used or not
@@ -609,7 +637,7 @@ type LinuxDmabufFeedbackV1Listener struct {
 	//
 	// This allows changes to the wp_linux_dmabuf_feedback parameters to be
 	// seen as atomic, even if they happen via multiple events.
-	Done func(data any)
+	Done func(data any, self LinuxDmabufFeedbackV1) error
 
 	// # Format and modifier table
 	//
@@ -627,7 +655,7 @@ type LinuxDmabufFeedbackV1Listener struct {
 	// event has been sent. Instead, compositors must create a new, separate
 	// table file and re-send feedback parameters. Compositors are allowed to
 	// store duplicate format + modifier pairs in the table.
-	FormatTable func(data any, fd int, size uint32)
+	FormatTable func(data any, self LinuxDmabufFeedbackV1, fd int, size uint32) error
 
 	// # Preferred main device
 	//
@@ -654,7 +682,7 @@ type LinuxDmabufFeedbackV1Listener struct {
 	// If explicit modifiers are not supported and the client performs buffer
 	// allocations on a different device than the main device, then the client
 	// must force the buffer to have a linear layout.
-	MainDevice func(data any, device []byte)
+	MainDevice func(data any, self LinuxDmabufFeedbackV1, device []byte) error
 
 	// # A preference tranche has been sent
 	//
@@ -662,7 +690,7 @@ type LinuxDmabufFeedbackV1Listener struct {
 	// preference tranches. It is sent after a set of tranche_target_device
 	// and tranche_formats events; it represents the end of a tranche. The
 	// next tranche will have a lower preference.
-	TrancheDone func(data any)
+	TrancheDone func(data any, self LinuxDmabufFeedbackV1) error
 
 	// # Target device
 	//
@@ -692,7 +720,7 @@ type LinuxDmabufFeedbackV1Listener struct {
 	// comparing the dev_t value.
 	//
 	// This event is tied to a preference tranche, see the tranche_done event.
-	TrancheTargetDevice func(data any, device []byte)
+	TrancheTargetDevice func(data any, self LinuxDmabufFeedbackV1, device []byte) error
 
 	// # Supported buffer format modifier
 	//
@@ -720,7 +748,7 @@ type LinuxDmabufFeedbackV1Listener struct {
 	//
 	// For the definition of the format and modifier codes, see the
 	// wp_linux_buffer_params.create request.
-	TrancheFormats func(data any, indices []byte)
+	TrancheFormats func(data any, self LinuxDmabufFeedbackV1, indices []byte) error
 
 	// # Tranche flags
 	//
@@ -732,7 +760,7 @@ type LinuxDmabufFeedbackV1Listener struct {
 	// device is implementation-defined.
 	//
 	// This event is tied to a preference tranche, see the tranche_done event.
-	TrancheFlags func(data any, flags LinuxDmabufFeedbackV1TrancheFlags)
+	TrancheFlags func(data any, self LinuxDmabufFeedbackV1, flags LinuxDmabufFeedbackV1TrancheFlags) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -763,114 +791,164 @@ func (v LinuxDmabufFeedbackV1TrancheFlags) String() string {
 }
 
 func dispatchLinuxDmabufFeedbackV1Done(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(LinuxDmabufFeedbackV1Listener).Done
-	if F == nil {
-		return fmt.Errorf("LinuxDmabufFeedbackV1.Done has nil callback")
+
+	L, K := O.GetListener().(LinuxDmabufFeedbackV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "done")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Done
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "done")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), LinuxDmabufFeedbackV1(O))
+	}
+	return R
 }
 
 func dispatchLinuxDmabufFeedbackV1FormatTable(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(LinuxDmabufFeedbackV1Listener).FormatTable
-	if F == nil {
-		return fmt.Errorf("LinuxDmabufFeedbackV1.FormatTable has nil callback")
-	}
-
 	fd := M.ReadFd()
 	size, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "format_table", fd, size)
+	L, K := O.GetListener().(LinuxDmabufFeedbackV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "format_table", fd, size)
+		return nil
 	}
-	F(O.GetData(), fd, size)
-	return nil
+
+	F := L.FormatTable
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "format_table", fd, size)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), LinuxDmabufFeedbackV1(O), fd, size)
+	}
+	return R
 }
 
 func dispatchLinuxDmabufFeedbackV1MainDevice(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(LinuxDmabufFeedbackV1Listener).MainDevice
-	if F == nil {
-		return fmt.Errorf("LinuxDmabufFeedbackV1.MainDevice has nil callback")
-	}
-
 	device, err := M.ReadArray()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "main_device", device)
+	L, K := O.GetListener().(LinuxDmabufFeedbackV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "main_device", device)
+		return nil
 	}
-	F(O.GetData(), device)
-	return nil
+
+	F := L.MainDevice
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "main_device", device)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), LinuxDmabufFeedbackV1(O), device)
+	}
+	return R
 }
 
 func dispatchLinuxDmabufFeedbackV1TrancheDone(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(LinuxDmabufFeedbackV1Listener).TrancheDone
-	if F == nil {
-		return fmt.Errorf("LinuxDmabufFeedbackV1.TrancheDone has nil callback")
+
+	L, K := O.GetListener().(LinuxDmabufFeedbackV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "tranche_done")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.TrancheDone
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "tranche_done")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), LinuxDmabufFeedbackV1(O))
+	}
+	return R
 }
 
 func dispatchLinuxDmabufFeedbackV1TrancheTargetDevice(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(LinuxDmabufFeedbackV1Listener).TrancheTargetDevice
-	if F == nil {
-		return fmt.Errorf("LinuxDmabufFeedbackV1.TrancheTargetDevice has nil callback")
-	}
-
 	device, err := M.ReadArray()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "tranche_target_device", device)
+	L, K := O.GetListener().(LinuxDmabufFeedbackV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "tranche_target_device", device)
+		return nil
 	}
-	F(O.GetData(), device)
-	return nil
+
+	F := L.TrancheTargetDevice
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "tranche_target_device", device)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), LinuxDmabufFeedbackV1(O), device)
+	}
+	return R
 }
 
 func dispatchLinuxDmabufFeedbackV1TrancheFormats(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(LinuxDmabufFeedbackV1Listener).TrancheFormats
-	if F == nil {
-		return fmt.Errorf("LinuxDmabufFeedbackV1.TrancheFormats has nil callback")
-	}
-
 	indices, err := M.ReadArray()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "tranche_formats", indices)
+	L, K := O.GetListener().(LinuxDmabufFeedbackV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "tranche_formats", indices)
+		return nil
 	}
-	F(O.GetData(), indices)
-	return nil
+
+	F := L.TrancheFormats
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "tranche_formats", indices)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), LinuxDmabufFeedbackV1(O), indices)
+	}
+	return R
 }
 
 func dispatchLinuxDmabufFeedbackV1TrancheFlags(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(LinuxDmabufFeedbackV1Listener).TrancheFlags
-	if F == nil {
-		return fmt.Errorf("LinuxDmabufFeedbackV1.TrancheFlags has nil callback")
-	}
-
 	flags, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "tranche_flags", uint32(flags))
+	L, K := O.GetListener().(LinuxDmabufFeedbackV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "tranche_flags", uint32(flags))
+		return nil
 	}
-	F(O.GetData(), LinuxDmabufFeedbackV1TrancheFlags(flags))
-	return nil
+
+	F := L.TrancheFlags
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "tranche_flags", uint32(flags))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), LinuxDmabufFeedbackV1(O), LinuxDmabufFeedbackV1TrancheFlags(flags))
+	}
+	return R
 }
 
 // # Destroy the feedback object

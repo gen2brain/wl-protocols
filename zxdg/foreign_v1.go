@@ -21,11 +21,7 @@
 
 package zxdg
 
-import (
-	"fmt"
-
-	"codeberg.org/tesselslate/wl"
-)
+import "codeberg.org/tesselslate/wl"
 
 // # Interface for exporting surfaces
 //
@@ -148,7 +144,7 @@ type ExportedV1Listener struct {
 	// reference. It may be shared with any client, which then can use it to
 	// import the surface by calling xdg_importer.import. A handle may be
 	// used to import the surface multiple times.
-	Handle func(data any, handle string)
+	Handle func(data any, self ExportedV1, handle string) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -169,21 +165,27 @@ func (o *ExportedV1) SetListener(listener ExportedV1Listener, data any) {
 }
 
 func dispatchExportedV1Handle(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ExportedV1Listener).Handle
-	if F == nil {
-		return fmt.Errorf("ExportedV1.Handle has nil callback")
-	}
-
 	handle, err := M.ReadString(false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "handle", handle)
+	L, K := O.GetListener().(ExportedV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "handle", handle)
+		return nil
 	}
-	F(O.GetData(), handle)
-	return nil
+
+	F := L.Handle
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "handle", handle)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ExportedV1(O), handle)
+	}
+	return R
 }
 
 // # Unexport the exported surface
@@ -217,7 +219,7 @@ type ImportedV1Listener struct {
 	// up has been invalidated. This may happen for various reasons, for
 	// example if the exported surface or the exported surface handle has been
 	// destroyed, if the handle used for importing was invalid.
-	Destroyed func(data any)
+	Destroyed func(data any, self ImportedV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -238,13 +240,23 @@ func (o *ImportedV1) SetListener(listener ImportedV1Listener, data any) {
 }
 
 func dispatchImportedV1Destroyed(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImportedV1Listener).Destroyed
-	if F == nil {
-		return fmt.Errorf("ImportedV1.Destroyed has nil callback")
+
+	L, K := O.GetListener().(ImportedV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "destroyed")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Destroyed
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "destroyed")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImportedV1(O))
+	}
+	return R
 }
 
 // # Destroy the xdg_imported object

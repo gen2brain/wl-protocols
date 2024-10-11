@@ -249,7 +249,7 @@ type LockedPointerV1Listener struct {
 	// # Lock activation event
 	//
 	// Notification that the pointer lock of the seat's pointer is activated.
-	Locked func(data any)
+	Locked func(data any, self LockedPointerV1) error
 
 	// # Lock deactivation event
 	//
@@ -259,7 +259,7 @@ type LockedPointerV1Listener struct {
 	// be destroyed. If this is a persistent pointer lock (see
 	// wp_pointer_constraints.lifetime) this pointer lock may again
 	// reactivate in the future.
-	Unlocked func(data any)
+	Unlocked func(data any, self LockedPointerV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -280,23 +280,43 @@ func (o *LockedPointerV1) SetListener(listener LockedPointerV1Listener, data any
 }
 
 func dispatchLockedPointerV1Locked(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(LockedPointerV1Listener).Locked
-	if F == nil {
-		return fmt.Errorf("LockedPointerV1.Locked has nil callback")
+
+	L, K := O.GetListener().(LockedPointerV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "locked")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Locked
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "locked")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), LockedPointerV1(O))
+	}
+	return R
 }
 
 func dispatchLockedPointerV1Unlocked(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(LockedPointerV1Listener).Unlocked
-	if F == nil {
-		return fmt.Errorf("LockedPointerV1.Unlocked has nil callback")
+
+	L, K := O.GetListener().(LockedPointerV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "unlocked")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Unlocked
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "unlocked")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), LockedPointerV1(O))
+	}
+	return R
 }
 
 // # Destroy the locked pointer object
@@ -384,7 +404,7 @@ type ConfinedPointerV1Listener struct {
 	//
 	// Notification that the pointer confinement of the seat's pointer is
 	// activated.
-	Confined func(data any)
+	Confined func(data any, self ConfinedPointerV1) error
 
 	// # Pointer unconfined
 	//
@@ -394,7 +414,7 @@ type ConfinedPointerV1Listener struct {
 	// be destroyed. If this is a persistent pointer confinement (see
 	// wp_pointer_constraints.lifetime) this pointer confinement may again
 	// reactivate in the future.
-	Unconfined func(data any)
+	Unconfined func(data any, self ConfinedPointerV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -415,23 +435,43 @@ func (o *ConfinedPointerV1) SetListener(listener ConfinedPointerV1Listener, data
 }
 
 func dispatchConfinedPointerV1Confined(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ConfinedPointerV1Listener).Confined
-	if F == nil {
-		return fmt.Errorf("ConfinedPointerV1.Confined has nil callback")
+
+	L, K := O.GetListener().(ConfinedPointerV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "confined")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Confined
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "confined")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ConfinedPointerV1(O))
+	}
+	return R
 }
 
 func dispatchConfinedPointerV1Unconfined(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ConfinedPointerV1Listener).Unconfined
-	if F == nil {
-		return fmt.Errorf("ConfinedPointerV1.Unconfined has nil callback")
+
+	L, K := O.GetListener().(ConfinedPointerV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "unconfined")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Unconfined
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "unconfined")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ConfinedPointerV1(O))
+	}
+	return R
 }
 
 // # Destroy the confined pointer object

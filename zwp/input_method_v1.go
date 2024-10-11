@@ -62,13 +62,13 @@ type InputMethodContextV1Listener struct {
 	// of the text. Anchor is the position in bytes of the selection anchor
 	// within the surrounding text relative to the beginning of the text. If
 	// there is no selected text then anchor is the same as cursor.
-	SurroundingText func(data any, text string, cursor uint32, anchor uint32)
+	SurroundingText func(data any, self InputMethodContextV1, text string, cursor uint32, anchor uint32) error
 
-	Reset             func(data any)
-	ContentType       func(data any, hint uint32, purpose uint32)
-	InvokeAction      func(data any, button uint32, index uint32)
-	CommitState       func(data any, serial uint32)
-	PreferredLanguage func(data any, language string)
+	Reset             func(data any, self InputMethodContextV1) error
+	ContentType       func(data any, self InputMethodContextV1, hint uint32, purpose uint32) error
+	InvokeAction      func(data any, self InputMethodContextV1, button uint32, index uint32) error
+	CommitState       func(data any, self InputMethodContextV1, serial uint32) error
+	PreferredLanguage func(data any, self InputMethodContextV1, language string) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -89,11 +89,6 @@ func (o *InputMethodContextV1) SetListener(listener InputMethodContextV1Listener
 }
 
 func dispatchInputMethodContextV1SurroundingText(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(InputMethodContextV1Listener).SurroundingText
-	if F == nil {
-		return fmt.Errorf("InputMethodContextV1.SurroundingText has nil callback")
-	}
-
 	text, err := M.ReadString(false)
 	if err != nil {
 		return err
@@ -107,29 +102,45 @@ func dispatchInputMethodContextV1SurroundingText(O wl.Object, M wl.Message) erro
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "surrounding_text", text, cursor, anchor)
+	L, K := O.GetListener().(InputMethodContextV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "surrounding_text", text, cursor, anchor)
+		return nil
 	}
-	F(O.GetData(), text, cursor, anchor)
-	return nil
+
+	F := L.SurroundingText
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "surrounding_text", text, cursor, anchor)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), InputMethodContextV1(O), text, cursor, anchor)
+	}
+	return R
 }
 
 func dispatchInputMethodContextV1Reset(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(InputMethodContextV1Listener).Reset
-	if F == nil {
-		return fmt.Errorf("InputMethodContextV1.Reset has nil callback")
+
+	L, K := O.GetListener().(InputMethodContextV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "reset")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Reset
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "reset")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), InputMethodContextV1(O))
+	}
+	return R
 }
 
 func dispatchInputMethodContextV1ContentType(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(InputMethodContextV1Listener).ContentType
-	if F == nil {
-		return fmt.Errorf("InputMethodContextV1.ContentType has nil callback")
-	}
-
 	hint, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -139,19 +150,25 @@ func dispatchInputMethodContextV1ContentType(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "content_type", hint, purpose)
+	L, K := O.GetListener().(InputMethodContextV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "content_type", hint, purpose)
+		return nil
 	}
-	F(O.GetData(), hint, purpose)
-	return nil
+
+	F := L.ContentType
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "content_type", hint, purpose)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), InputMethodContextV1(O), hint, purpose)
+	}
+	return R
 }
 
 func dispatchInputMethodContextV1InvokeAction(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(InputMethodContextV1Listener).InvokeAction
-	if F == nil {
-		return fmt.Errorf("InputMethodContextV1.InvokeAction has nil callback")
-	}
-
 	button, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -161,47 +178,70 @@ func dispatchInputMethodContextV1InvokeAction(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "invoke_action", button, index)
+	L, K := O.GetListener().(InputMethodContextV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "invoke_action", button, index)
+		return nil
 	}
-	F(O.GetData(), button, index)
-	return nil
+
+	F := L.InvokeAction
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "invoke_action", button, index)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), InputMethodContextV1(O), button, index)
+	}
+	return R
 }
 
 func dispatchInputMethodContextV1CommitState(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(InputMethodContextV1Listener).CommitState
-	if F == nil {
-		return fmt.Errorf("InputMethodContextV1.CommitState has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "commit_state", serial)
+	L, K := O.GetListener().(InputMethodContextV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "commit_state", serial)
+		return nil
 	}
-	F(O.GetData(), serial)
-	return nil
+
+	F := L.CommitState
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "commit_state", serial)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), InputMethodContextV1(O), serial)
+	}
+	return R
 }
 
 func dispatchInputMethodContextV1PreferredLanguage(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(InputMethodContextV1Listener).PreferredLanguage
-	if F == nil {
-		return fmt.Errorf("InputMethodContextV1.PreferredLanguage has nil callback")
-	}
-
 	language, err := M.ReadString(false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "preferred_language", language)
+	L, K := O.GetListener().(InputMethodContextV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "preferred_language", language)
+		return nil
 	}
-	F(O.GetData(), language)
-	return nil
+
+	F := L.PreferredLanguage
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "preferred_language", language)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), InputMethodContextV1(O), language)
+	}
+	return R
 }
 
 func (S *InputMethodContextV1) Destroy() {
@@ -486,14 +526,14 @@ type InputMethodV1Listener struct {
 	//
 	// A text input was activated. Creates an input method context object
 	// which allows communication with the text input.
-	Activate func(data any, id InputMethodContextV1)
+	Activate func(data any, self InputMethodV1, id InputMethodContextV1) error
 
 	// # Deactivate event
 	//
 	// The text input corresponding to the context argument was deactivated.
 	// The input method context should be destroyed after deactivation is
 	// handled.
-	Deactivate func(data any, context InputMethodContextV1)
+	Deactivate func(data any, self InputMethodV1, context InputMethodContextV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -519,39 +559,51 @@ func (o *InputMethodV1) SetListener(listener InputMethodV1Listener, data any) {
 }
 
 func dispatchInputMethodV1Activate(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(InputMethodV1Listener).Activate
-	if F == nil {
-		return fmt.Errorf("InputMethodV1.Activate has nil callback")
-	}
-
 	id, err := M.ReadNewId(O, &InputMethodContextV1Interface)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "activate", wl.NewId(id))
+	L, K := O.GetListener().(InputMethodV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "activate", wl.NewId(id))
+		return nil
 	}
-	F(O.GetData(), InputMethodContextV1(id))
-	return nil
+
+	F := L.Activate
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "activate", wl.NewId(id))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), InputMethodV1(O), InputMethodContextV1(id))
+	}
+	return R
 }
 
 func dispatchInputMethodV1Deactivate(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(InputMethodV1Listener).Deactivate
-	if F == nil {
-		return fmt.Errorf("InputMethodV1.Deactivate has nil callback")
-	}
-
 	context, err := M.ReadObject(O.GetDisplay(), false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "deactivate", wl.Object(context))
+	L, K := O.GetListener().(InputMethodV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "deactivate", wl.Object(context))
+		return nil
 	}
-	F(O.GetData(), InputMethodContextV1(context))
-	return nil
+
+	F := L.Deactivate
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "deactivate", wl.Object(context))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), InputMethodV1(O), InputMethodContextV1(context))
+	}
+	return R
 }
 
 // # Interface for implementing keyboards

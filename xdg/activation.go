@@ -122,7 +122,7 @@ type ActivationTokenV1Listener struct {
 	//
 	// The 'done' event contains the unique token of this activation request
 	// and notifies that the provider is done.
-	Done func(data any, token string)
+	Done func(data any, self ActivationTokenV1, token string) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -164,21 +164,27 @@ func (v ActivationTokenV1Error) String() string {
 }
 
 func dispatchActivationTokenV1Done(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ActivationTokenV1Listener).Done
-	if F == nil {
-		return fmt.Errorf("ActivationTokenV1.Done has nil callback")
-	}
-
 	token, err := M.ReadString(false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "done", token)
+	L, K := O.GetListener().(ActivationTokenV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "done", token)
+		return nil
 	}
-	F(O.GetData(), token)
-	return nil
+
+	F := L.Done
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "done", token)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ActivationTokenV1(O), token)
+	}
+	return R
 }
 
 // # Specifies the seat and serial of the activating event

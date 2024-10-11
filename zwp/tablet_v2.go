@@ -93,7 +93,7 @@ type TabletSeatV2Listener struct {
 	// seat. This event only provides the object id of the tablet, any
 	// static information about the tablet (device name, vid/pid, etc.) is
 	// sent through the wp_tablet interface.
-	TabletAdded func(data any, id TabletV2)
+	TabletAdded func(data any, self TabletSeatV2, id TabletV2) error
 
 	// # A new tool has been used with a tablet
 	//
@@ -101,7 +101,7 @@ type TabletSeatV2Listener struct {
 	// with a tablet comes into use. This event only provides the object id
 	// of the tool; any static information about the tool (capabilities,
 	// type, etc.) is sent through the wp_tablet_tool interface.
-	ToolAdded func(data any, id TabletToolV2)
+	ToolAdded func(data any, self TabletSeatV2, id TabletToolV2) error
 
 	// # New pad notification
 	//
@@ -115,7 +115,7 @@ type TabletSeatV2Listener struct {
 	// This event only provides the object id of the pad. All further
 	// features (buttons, strips, rings) are sent through the wp_tablet_pad
 	// interface.
-	PadAdded func(data any, id TabletPadV2)
+	PadAdded func(data any, self TabletSeatV2, id TabletPadV2) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -136,57 +136,75 @@ func (o *TabletSeatV2) SetListener(listener TabletSeatV2Listener, data any) {
 }
 
 func dispatchTabletSeatV2TabletAdded(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletSeatV2Listener).TabletAdded
-	if F == nil {
-		return fmt.Errorf("TabletSeatV2.TabletAdded has nil callback")
-	}
-
 	id, err := M.ReadNewId(O, &TabletV2Interface)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "tablet_added", wl.NewId(id))
+	L, K := O.GetListener().(TabletSeatV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "tablet_added", wl.NewId(id))
+		return nil
 	}
-	F(O.GetData(), TabletV2(id))
-	return nil
+
+	F := L.TabletAdded
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "tablet_added", wl.NewId(id))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletSeatV2(O), TabletV2(id))
+	}
+	return R
 }
 
 func dispatchTabletSeatV2ToolAdded(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletSeatV2Listener).ToolAdded
-	if F == nil {
-		return fmt.Errorf("TabletSeatV2.ToolAdded has nil callback")
-	}
-
 	id, err := M.ReadNewId(O, &TabletToolV2Interface)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "tool_added", wl.NewId(id))
+	L, K := O.GetListener().(TabletSeatV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "tool_added", wl.NewId(id))
+		return nil
 	}
-	F(O.GetData(), TabletToolV2(id))
-	return nil
+
+	F := L.ToolAdded
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "tool_added", wl.NewId(id))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletSeatV2(O), TabletToolV2(id))
+	}
+	return R
 }
 
 func dispatchTabletSeatV2PadAdded(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletSeatV2Listener).PadAdded
-	if F == nil {
-		return fmt.Errorf("TabletSeatV2.PadAdded has nil callback")
-	}
-
 	id, err := M.ReadNewId(O, &TabletPadV2Interface)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "pad_added", wl.NewId(id))
+	L, K := O.GetListener().(TabletSeatV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "pad_added", wl.NewId(id))
+		return nil
 	}
-	F(O.GetData(), TabletPadV2(id))
-	return nil
+
+	F := L.PadAdded
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "pad_added", wl.NewId(id))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletSeatV2(O), TabletPadV2(id))
+	}
+	return R
 }
 
 // # Release the memory for the tablet seat object
@@ -237,7 +255,7 @@ type TabletToolV2Listener struct {
 	//
 	// This event is sent in the initial burst of events before the
 	// wp_tablet_tool.done event.
-	Type func(data any, toolType TabletToolV2Type)
+	Type func(data any, self TabletToolV2, toolType TabletToolV2Type) error
 
 	// # Unique hardware serial number of the tool
 	//
@@ -256,7 +274,7 @@ type TabletToolV2Listener struct {
 	//
 	// This event is sent in the initial burst of events before the
 	// wp_tablet_tool.done event.
-	HardwareSerial func(data any, hardwareSerialHi uint32, hardwareSerialLo uint32)
+	HardwareSerial func(data any, self TabletToolV2, hardwareSerialHi uint32, hardwareSerialLo uint32) error
 
 	// # Hardware id notification in Wacom's format
 	//
@@ -270,7 +288,7 @@ type TabletToolV2Listener struct {
 	//
 	// This event is sent in the initial burst of events before the
 	// wp_tablet_tool.done event.
-	HardwareIdWacom func(data any, hardwareIdHi uint32, hardwareIdLo uint32)
+	HardwareIdWacom func(data any, self TabletToolV2, hardwareIdHi uint32, hardwareIdLo uint32) error
 
 	// # Tool capability notification
 	//
@@ -281,14 +299,14 @@ type TabletToolV2Listener struct {
 	//
 	// This event is sent in the initial burst of events before the
 	// wp_tablet_tool.done event.
-	Capability func(data any, capability TabletToolV2Capability)
+	Capability func(data any, self TabletToolV2, capability TabletToolV2Capability) error
 
 	// # Tool description events sequence complete
 	//
 	// This event signals the end of the initial burst of descriptive
 	// events. A client may consider the static description of the tool to
 	// be complete and finalize initialization of the tool.
-	Done func(data any)
+	Done func(data any, self TabletToolV2) error
 
 	// # Tool removed
 	//
@@ -306,7 +324,7 @@ type TabletToolV2Listener struct {
 	//
 	// When this event is received, the client must wp_tablet_tool.destroy
 	// the object.
-	Removed func(data any)
+	Removed func(data any, self TabletToolV2) error
 
 	// # Proximity in event
 	//
@@ -319,7 +337,7 @@ type TabletToolV2Listener struct {
 	// If any button is logically down when the tool comes into proximity,
 	// the respective button event is sent after the proximity_in event but
 	// within the same frame as the proximity_in event.
-	ProximityIn func(data any, serial uint32, tablet TabletV2, surface wl.Surface)
+	ProximityIn func(data any, self TabletToolV2, serial uint32, tablet TabletV2, surface wl.Surface) error
 
 	// # Proximity out event
 	//
@@ -335,7 +353,7 @@ type TabletToolV2Listener struct {
 	// changes from one surface to another, a button release event may not
 	// be sent until the button is actually released or the tool leaves the
 	// proximity of the tablet.
-	ProximityOut func(data any)
+	ProximityOut func(data any, self TabletToolV2) error
 
 	// # Tablet tool is making contact
 	//
@@ -351,7 +369,7 @@ type TabletToolV2Listener struct {
 	// contact. On some devices, a compositor may not consider a tool in
 	// logical contact until a minimum physical pressure threshold is
 	// exceeded.
-	Down func(data any, serial uint32)
+	Down func(data any, self TabletToolV2, serial uint32) error
 
 	// # Tablet tool is no longer making contact
 	//
@@ -371,12 +389,12 @@ type TabletToolV2Listener struct {
 	// contact. On some devices, a compositor may not consider a tool out
 	// of logical contact until physical pressure falls below a specific
 	// threshold.
-	Up func(data any)
+	Up func(data any, self TabletToolV2) error
 
 	// # Motion event
 	//
 	// Sent whenever a tablet tool moves.
-	Motion func(data any, x float64, y float64)
+	Motion func(data any, self TabletToolV2, x float64, y float64) error
 
 	// # Pressure change event
 	//
@@ -385,7 +403,7 @@ type TabletToolV2Listener struct {
 	//
 	// Note that pressure may be nonzero even when a tool is not in logical
 	// contact. See the down and up events for more details.
-	Pressure func(data any, pressure uint32)
+	Pressure func(data any, self TabletToolV2, pressure uint32) error
 
 	// # Distance change event
 	//
@@ -394,7 +412,7 @@ type TabletToolV2Listener struct {
 	//
 	// Note that distance may be nonzero even when a tool is not in logical
 	// contact. See the down and up events for more details.
-	Distance func(data any, distance uint32)
+	Distance func(data any, self TabletToolV2, distance uint32) error
 
 	// # Tilt change event
 	//
@@ -402,14 +420,14 @@ type TabletToolV2Listener struct {
 	// value is in degrees, relative to the z-axis of the tablet.
 	// The angle is positive when the top of a tool tilts along the
 	// positive x or y axis.
-	Tilt func(data any, tiltX float64, tiltY float64)
+	Tilt func(data any, self TabletToolV2, tiltX float64, tiltY float64) error
 
 	// # Z-rotation change event
 	//
 	// Sent whenever the z-rotation axis on the tool changes. The
 	// rotation value is in degrees clockwise from the tool's
 	// logical neutral position.
-	Rotation func(data any, degrees float64)
+	Rotation func(data any, self TabletToolV2, degrees float64) error
 
 	// # Slider position change event
 	//
@@ -418,7 +436,7 @@ type TabletToolV2Listener struct {
 	// neutral position of the slider.
 	//
 	// The slider is available on e.g. the Wacom Airbrush tool.
-	Slider func(data any, position int32)
+	Slider func(data any, self TabletToolV2, position int32) error
 
 	// # Wheel delta event
 	//
@@ -434,7 +452,7 @@ type TabletToolV2Listener struct {
 	// click and emulate click events when a certain threshold is met.
 	// Thus, wl_tablet_tool.wheel events with non-zero clicks values may
 	// have different degrees values.
-	Wheel func(data any, degrees float64, clicks int32)
+	Wheel func(data any, self TabletToolV2, degrees float64, clicks int32) error
 
 	// # Button event
 	//
@@ -444,7 +462,7 @@ type TabletToolV2Listener struct {
 	// button events are generated by the compositor. See
 	// wp_tablet_tool.proximity_in and wp_tablet_tool.proximity_out for
 	// details.
-	Button func(data any, serial uint32, button uint32, state TabletToolV2ButtonState)
+	Button func(data any, self TabletToolV2, serial uint32, button uint32, state TabletToolV2ButtonState) error
 
 	// # Frame event
 	//
@@ -452,7 +470,7 @@ type TabletToolV2Listener struct {
 	// tablet. The Wayland protocol requires axis updates to be sent
 	// sequentially, however all events within a frame should be considered
 	// one hardware event.
-	Frame func(data any, time uint32)
+	Frame func(data any, self TabletToolV2, time uint32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -578,29 +596,30 @@ func (v TabletToolV2Error) String() string {
 }
 
 func dispatchTabletToolV2Type(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).Type
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.Type has nil callback")
-	}
-
 	toolType, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "type", uint32(toolType))
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "type", uint32(toolType))
+		return nil
 	}
-	F(O.GetData(), TabletToolV2Type(toolType))
-	return nil
+
+	F := L.Type
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "type", uint32(toolType))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O), TabletToolV2Type(toolType))
+	}
+	return R
 }
 
 func dispatchTabletToolV2HardwareSerial(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).HardwareSerial
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.HardwareSerial has nil callback")
-	}
-
 	hardwareSerialHi, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -610,19 +629,25 @@ func dispatchTabletToolV2HardwareSerial(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "hardware_serial", hardwareSerialHi, hardwareSerialLo)
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "hardware_serial", hardwareSerialHi, hardwareSerialLo)
+		return nil
 	}
-	F(O.GetData(), hardwareSerialHi, hardwareSerialLo)
-	return nil
+
+	F := L.HardwareSerial
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "hardware_serial", hardwareSerialHi, hardwareSerialLo)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O), hardwareSerialHi, hardwareSerialLo)
+	}
+	return R
 }
 
 func dispatchTabletToolV2HardwareIdWacom(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).HardwareIdWacom
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.HardwareIdWacom has nil callback")
-	}
-
 	hardwareIdHi, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -632,57 +657,89 @@ func dispatchTabletToolV2HardwareIdWacom(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "hardware_id_wacom", hardwareIdHi, hardwareIdLo)
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "hardware_id_wacom", hardwareIdHi, hardwareIdLo)
+		return nil
 	}
-	F(O.GetData(), hardwareIdHi, hardwareIdLo)
-	return nil
+
+	F := L.HardwareIdWacom
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "hardware_id_wacom", hardwareIdHi, hardwareIdLo)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O), hardwareIdHi, hardwareIdLo)
+	}
+	return R
 }
 
 func dispatchTabletToolV2Capability(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).Capability
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.Capability has nil callback")
-	}
-
 	capability, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "capability", uint32(capability))
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "capability", uint32(capability))
+		return nil
 	}
-	F(O.GetData(), TabletToolV2Capability(capability))
-	return nil
+
+	F := L.Capability
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "capability", uint32(capability))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O), TabletToolV2Capability(capability))
+	}
+	return R
 }
 
 func dispatchTabletToolV2Done(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).Done
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.Done has nil callback")
+
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "done")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Done
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "done")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O))
+	}
+	return R
 }
 
 func dispatchTabletToolV2Removed(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).Removed
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.Removed has nil callback")
+
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "removed")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Removed
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "removed")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O))
+	}
+	return R
 }
 
 func dispatchTabletToolV2ProximityIn(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).ProximityIn
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.ProximityIn has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -696,57 +753,89 @@ func dispatchTabletToolV2ProximityIn(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "proximity_in", serial, wl.Object(tablet), wl.Object(surface))
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "proximity_in", serial, wl.Object(tablet), wl.Object(surface))
+		return nil
 	}
-	F(O.GetData(), serial, TabletV2(tablet), wl.Surface(surface))
-	return nil
+
+	F := L.ProximityIn
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "proximity_in", serial, wl.Object(tablet), wl.Object(surface))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O), serial, TabletV2(tablet), wl.Surface(surface))
+	}
+	return R
 }
 
 func dispatchTabletToolV2ProximityOut(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).ProximityOut
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.ProximityOut has nil callback")
+
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "proximity_out")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.ProximityOut
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "proximity_out")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O))
+	}
+	return R
 }
 
 func dispatchTabletToolV2Down(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).Down
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.Down has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "down", serial)
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "down", serial)
+		return nil
 	}
-	F(O.GetData(), serial)
-	return nil
+
+	F := L.Down
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "down", serial)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O), serial)
+	}
+	return R
 }
 
 func dispatchTabletToolV2Up(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).Up
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.Up has nil callback")
+
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "up")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Up
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "up")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O))
+	}
+	return R
 }
 
 func dispatchTabletToolV2Motion(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).Motion
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.Motion has nil callback")
-	}
-
 	x, err := M.ReadFixed()
 	if err != nil {
 		return err
@@ -756,55 +845,73 @@ func dispatchTabletToolV2Motion(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "motion", x, y)
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "motion", x, y)
+		return nil
 	}
-	F(O.GetData(), x, y)
-	return nil
+
+	F := L.Motion
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "motion", x, y)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O), x, y)
+	}
+	return R
 }
 
 func dispatchTabletToolV2Pressure(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).Pressure
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.Pressure has nil callback")
-	}
-
 	pressure, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "pressure", pressure)
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "pressure", pressure)
+		return nil
 	}
-	F(O.GetData(), pressure)
-	return nil
+
+	F := L.Pressure
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "pressure", pressure)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O), pressure)
+	}
+	return R
 }
 
 func dispatchTabletToolV2Distance(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).Distance
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.Distance has nil callback")
-	}
-
 	distance, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "distance", distance)
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "distance", distance)
+		return nil
 	}
-	F(O.GetData(), distance)
-	return nil
+
+	F := L.Distance
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "distance", distance)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O), distance)
+	}
+	return R
 }
 
 func dispatchTabletToolV2Tilt(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).Tilt
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.Tilt has nil callback")
-	}
-
 	tiltX, err := M.ReadFixed()
 	if err != nil {
 		return err
@@ -814,55 +921,73 @@ func dispatchTabletToolV2Tilt(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "tilt", tiltX, tiltY)
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "tilt", tiltX, tiltY)
+		return nil
 	}
-	F(O.GetData(), tiltX, tiltY)
-	return nil
+
+	F := L.Tilt
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "tilt", tiltX, tiltY)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O), tiltX, tiltY)
+	}
+	return R
 }
 
 func dispatchTabletToolV2Rotation(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).Rotation
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.Rotation has nil callback")
-	}
-
 	degrees, err := M.ReadFixed()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "rotation", degrees)
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "rotation", degrees)
+		return nil
 	}
-	F(O.GetData(), degrees)
-	return nil
+
+	F := L.Rotation
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "rotation", degrees)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O), degrees)
+	}
+	return R
 }
 
 func dispatchTabletToolV2Slider(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).Slider
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.Slider has nil callback")
-	}
-
 	position, err := M.ReadInt()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "slider", position)
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "slider", position)
+		return nil
 	}
-	F(O.GetData(), position)
-	return nil
+
+	F := L.Slider
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "slider", position)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O), position)
+	}
+	return R
 }
 
 func dispatchTabletToolV2Wheel(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).Wheel
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.Wheel has nil callback")
-	}
-
 	degrees, err := M.ReadFixed()
 	if err != nil {
 		return err
@@ -872,19 +997,25 @@ func dispatchTabletToolV2Wheel(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "wheel", degrees, clicks)
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "wheel", degrees, clicks)
+		return nil
 	}
-	F(O.GetData(), degrees, clicks)
-	return nil
+
+	F := L.Wheel
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "wheel", degrees, clicks)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O), degrees, clicks)
+	}
+	return R
 }
 
 func dispatchTabletToolV2Button(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).Button
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.Button has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -898,29 +1029,46 @@ func dispatchTabletToolV2Button(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "button", serial, button, uint32(state))
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "button", serial, button, uint32(state))
+		return nil
 	}
-	F(O.GetData(), serial, button, TabletToolV2ButtonState(state))
-	return nil
+
+	F := L.Button
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "button", serial, button, uint32(state))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O), serial, button, TabletToolV2ButtonState(state))
+	}
+	return R
 }
 
 func dispatchTabletToolV2Frame(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletToolV2Listener).Frame
-	if F == nil {
-		return fmt.Errorf("TabletToolV2.Frame has nil callback")
-	}
-
 	time, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "frame", time)
+	L, K := O.GetListener().(TabletToolV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "frame", time)
+		return nil
 	}
-	F(O.GetData(), time)
-	return nil
+
+	F := L.Frame
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "frame", time)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletToolV2(O), time)
+	}
+	return R
 }
 
 // # Set the tablet tool's surface
@@ -1007,7 +1155,7 @@ type TabletV2Listener struct {
 	// This event is sent in the initial burst of events before the
 	//
 	//	wp_tablet.done event.
-	Name func(data any, name string)
+	Name func(data any, self TabletV2, name string) error
 
 	// # Tablet device USB vendor/product id
 	//
@@ -1018,7 +1166,7 @@ type TabletV2Listener struct {
 	//
 	// This event is sent in the initial burst of events before the
 	// wp_tablet.done event.
-	Id func(data any, vid uint32, pid uint32)
+	Id func(data any, self TabletV2, vid uint32, pid uint32) error
 
 	// # Path to the device
 	//
@@ -1036,7 +1184,7 @@ type TabletV2Listener struct {
 	//
 	// This event is sent in the initial burst of events before the
 	// wp_tablet.done event.
-	Path func(data any, path string)
+	Path func(data any, self TabletV2, path string) error
 
 	// # Tablet description events sequence complete
 	//
@@ -1044,7 +1192,7 @@ type TabletV2Listener struct {
 	// burst of descriptive events. A client may consider the static
 	// description of the tablet to be complete and finalize initialization
 	// of the tablet.
-	Done func(data any)
+	Done func(data any, self TabletV2) error
 
 	// # Tablet removed event
 	//
@@ -1053,7 +1201,7 @@ type TabletV2Listener struct {
 	//
 	// When this event is received, the client must wp_tablet.destroy
 	// the object.
-	Removed func(data any)
+	Removed func(data any, self TabletV2) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -1074,29 +1222,30 @@ func (o *TabletV2) SetListener(listener TabletV2Listener, data any) {
 }
 
 func dispatchTabletV2Name(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletV2Listener).Name
-	if F == nil {
-		return fmt.Errorf("TabletV2.Name has nil callback")
-	}
-
 	name, err := M.ReadString(false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "name", name)
+	L, K := O.GetListener().(TabletV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "name", name)
+		return nil
 	}
-	F(O.GetData(), name)
-	return nil
+
+	F := L.Name
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "name", name)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletV2(O), name)
+	}
+	return R
 }
 
 func dispatchTabletV2Id(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletV2Listener).Id
-	if F == nil {
-		return fmt.Errorf("TabletV2.Id has nil callback")
-	}
-
 	vid, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -1106,49 +1255,86 @@ func dispatchTabletV2Id(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "id", vid, pid)
+	L, K := O.GetListener().(TabletV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "id", vid, pid)
+		return nil
 	}
-	F(O.GetData(), vid, pid)
-	return nil
+
+	F := L.Id
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "id", vid, pid)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletV2(O), vid, pid)
+	}
+	return R
 }
 
 func dispatchTabletV2Path(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletV2Listener).Path
-	if F == nil {
-		return fmt.Errorf("TabletV2.Path has nil callback")
-	}
-
 	path, err := M.ReadString(false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "path", path)
+	L, K := O.GetListener().(TabletV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "path", path)
+		return nil
 	}
-	F(O.GetData(), path)
-	return nil
+
+	F := L.Path
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "path", path)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletV2(O), path)
+	}
+	return R
 }
 
 func dispatchTabletV2Done(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletV2Listener).Done
-	if F == nil {
-		return fmt.Errorf("TabletV2.Done has nil callback")
+
+	L, K := O.GetListener().(TabletV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "done")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Done
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "done")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletV2(O))
+	}
+	return R
 }
 
 func dispatchTabletV2Removed(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletV2Listener).Removed
-	if F == nil {
-		return fmt.Errorf("TabletV2.Removed has nil callback")
+
+	L, K := O.GetListener().(TabletV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "removed")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Removed
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "removed")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletV2(O))
+	}
+	return R
 }
 
 // # Destroy the tablet object
@@ -1190,7 +1376,7 @@ type TabletPadRingV2Listener struct {
 	//
 	// This event is optional. If the source is unknown for an interaction,
 	// no event is sent.
-	Source func(data any, source TabletPadRingV2Source)
+	Source func(data any, self TabletPadRingV2, source TabletPadRingV2Source) error
 
 	// # Angle changed
 	//
@@ -1198,7 +1384,7 @@ type TabletPadRingV2Listener struct {
 	//
 	// The angle is provided in degrees clockwise from the logical
 	// north of the ring in the pad's current rotation.
-	Angle func(data any, degrees float64)
+	Angle func(data any, self TabletPadRingV2, degrees float64) error
 
 	// # Interaction stopped
 	//
@@ -1212,7 +1398,7 @@ type TabletPadRingV2Listener struct {
 	//
 	// Any wp_tablet_pad_ring.angle events with the same source after this
 	// event should be considered as the start of a new interaction.
-	Stop func(data any)
+	Stop func(data any, self TabletPadRingV2) error
 
 	// # End of a ring event sequence
 	//
@@ -1229,7 +1415,7 @@ type TabletPadRingV2Listener struct {
 	// group, even if the group only contains a single wp_tablet_pad_ring
 	// event. Specifically, a client may get a sequence: angle, frame,
 	// angle, frame, etc.
-	Frame func(data any, time uint32)
+	Frame func(data any, self TabletPadRingV2, time uint32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -1273,67 +1459,95 @@ func (v TabletPadRingV2Source) String() string {
 }
 
 func dispatchTabletPadRingV2Source(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadRingV2Listener).Source
-	if F == nil {
-		return fmt.Errorf("TabletPadRingV2.Source has nil callback")
-	}
-
 	source, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "source", uint32(source))
+	L, K := O.GetListener().(TabletPadRingV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "source", uint32(source))
+		return nil
 	}
-	F(O.GetData(), TabletPadRingV2Source(source))
-	return nil
+
+	F := L.Source
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "source", uint32(source))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadRingV2(O), TabletPadRingV2Source(source))
+	}
+	return R
 }
 
 func dispatchTabletPadRingV2Angle(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadRingV2Listener).Angle
-	if F == nil {
-		return fmt.Errorf("TabletPadRingV2.Angle has nil callback")
-	}
-
 	degrees, err := M.ReadFixed()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "angle", degrees)
+	L, K := O.GetListener().(TabletPadRingV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "angle", degrees)
+		return nil
 	}
-	F(O.GetData(), degrees)
-	return nil
+
+	F := L.Angle
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "angle", degrees)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadRingV2(O), degrees)
+	}
+	return R
 }
 
 func dispatchTabletPadRingV2Stop(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadRingV2Listener).Stop
-	if F == nil {
-		return fmt.Errorf("TabletPadRingV2.Stop has nil callback")
+
+	L, K := O.GetListener().(TabletPadRingV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "stop")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Stop
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "stop")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadRingV2(O))
+	}
+	return R
 }
 
 func dispatchTabletPadRingV2Frame(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadRingV2Listener).Frame
-	if F == nil {
-		return fmt.Errorf("TabletPadRingV2.Frame has nil callback")
-	}
-
 	time, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "frame", time)
+	L, K := O.GetListener().(TabletPadRingV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "frame", time)
+		return nil
 	}
-	F(O.GetData(), time)
-	return nil
+
+	F := L.Frame
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "frame", time)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadRingV2(O), time)
+	}
+	return R
 }
 
 // # Set compositor feedback
@@ -1409,7 +1623,7 @@ type TabletPadStripV2Listener struct {
 	//
 	// This event is optional. If the source is unknown for an interaction,
 	// no event is sent.
-	Source func(data any, source TabletPadStripV2Source)
+	Source func(data any, self TabletPadStripV2, source TabletPadStripV2Source) error
 
 	// # Position changed
 	//
@@ -1418,7 +1632,7 @@ type TabletPadStripV2Listener struct {
 	// The position is normalized to a range of [0, 65535], the 0-value
 	// represents the top-most and/or left-most position of the strip in
 	// the pad's current rotation.
-	Position func(data any, position uint32)
+	Position func(data any, self TabletPadStripV2, position uint32) error
 
 	// # Interaction stopped
 	//
@@ -1432,7 +1646,7 @@ type TabletPadStripV2Listener struct {
 	//
 	// Any wp_tablet_pad_strip.position events with the same source after this
 	// event should be considered as the start of a new interaction.
-	Stop func(data any)
+	Stop func(data any, self TabletPadStripV2) error
 
 	// # End of a strip event sequence
 	//
@@ -1450,7 +1664,7 @@ type TabletPadStripV2Listener struct {
 	// group, even if the group only contains a single wp_tablet_pad_strip
 	// event. Specifically, a client may get a sequence: position, frame,
 	// position, frame, etc.
-	Frame func(data any, time uint32)
+	Frame func(data any, self TabletPadStripV2, time uint32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -1494,67 +1708,95 @@ func (v TabletPadStripV2Source) String() string {
 }
 
 func dispatchTabletPadStripV2Source(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadStripV2Listener).Source
-	if F == nil {
-		return fmt.Errorf("TabletPadStripV2.Source has nil callback")
-	}
-
 	source, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "source", uint32(source))
+	L, K := O.GetListener().(TabletPadStripV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "source", uint32(source))
+		return nil
 	}
-	F(O.GetData(), TabletPadStripV2Source(source))
-	return nil
+
+	F := L.Source
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "source", uint32(source))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadStripV2(O), TabletPadStripV2Source(source))
+	}
+	return R
 }
 
 func dispatchTabletPadStripV2Position(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadStripV2Listener).Position
-	if F == nil {
-		return fmt.Errorf("TabletPadStripV2.Position has nil callback")
-	}
-
 	position, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "position", position)
+	L, K := O.GetListener().(TabletPadStripV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "position", position)
+		return nil
 	}
-	F(O.GetData(), position)
-	return nil
+
+	F := L.Position
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "position", position)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadStripV2(O), position)
+	}
+	return R
 }
 
 func dispatchTabletPadStripV2Stop(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadStripV2Listener).Stop
-	if F == nil {
-		return fmt.Errorf("TabletPadStripV2.Stop has nil callback")
+
+	L, K := O.GetListener().(TabletPadStripV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "stop")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Stop
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "stop")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadStripV2(O))
+	}
+	return R
 }
 
 func dispatchTabletPadStripV2Frame(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadStripV2Listener).Frame
-	if F == nil {
-		return fmt.Errorf("TabletPadStripV2.Frame has nil callback")
-	}
-
 	time, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "frame", time)
+	L, K := O.GetListener().(TabletPadStripV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "frame", time)
+		return nil
 	}
-	F(O.GetData(), time)
-	return nil
+
+	F := L.Frame
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "frame", time)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadStripV2(O), time)
+	}
+	return R
 }
 
 // # Set compositor feedback
@@ -1646,7 +1888,7 @@ type TabletPadGroupV2Listener struct {
 	// event in the case of changes to the mapping of these reserved buttons.
 	// If the compositor happens to reserve all buttons in a group, this event
 	// will be sent with an empty array.
-	Buttons func(data any, buttons []byte)
+	Buttons func(data any, self TabletPadGroupV2, buttons []byte) error
 
 	// # Ring announced
 	//
@@ -1655,7 +1897,7 @@ type TabletPadGroupV2Listener struct {
 	//
 	// This event is sent in the initial burst of events before the
 	// wp_tablet_pad_group.done event.
-	Ring func(data any, ring TabletPadRingV2)
+	Ring func(data any, self TabletPadGroupV2, ring TabletPadRingV2) error
 
 	// # Strip announced
 	//
@@ -1664,7 +1906,7 @@ type TabletPadGroupV2Listener struct {
 	//
 	// This event is sent in the initial burst of events before the
 	// wp_tablet_pad_group.done event.
-	Strip func(data any, strip TabletPadStripV2)
+	Strip func(data any, self TabletPadGroupV2, strip TabletPadStripV2) error
 
 	// # Mode-switch ability announced
 	//
@@ -1680,7 +1922,7 @@ type TabletPadGroupV2Listener struct {
 	// This event is sent in the initial burst of events before the
 	// wp_tablet_pad_group.done event. This event is only sent when more than
 	// more than one mode is available.
-	Modes func(data any, modes uint32)
+	Modes func(data any, self TabletPadGroupV2, modes uint32) error
 
 	// # Tablet group description events sequence complete
 	//
@@ -1688,7 +1930,7 @@ type TabletPadGroupV2Listener struct {
 	// burst of descriptive events. A client may consider the static
 	// description of the tablet to be complete and finalize initialization
 	// of the tablet group.
-	Done func(data any)
+	Done func(data any, self TabletPadGroupV2) error
 
 	// # Mode switch event
 	//
@@ -1719,7 +1961,7 @@ type TabletPadGroupV2Listener struct {
 	// in the previous mode, the client should immediately issue a
 	// wp_tablet_ring.set_feedback or wp_tablet_strip.set_feedback request
 	// for each changed ring or strip.
-	ModeSwitch func(data any, time uint32, serial uint32, mode uint32)
+	ModeSwitch func(data any, self TabletPadGroupV2, time uint32, serial uint32, mode uint32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -1740,93 +1982,122 @@ func (o *TabletPadGroupV2) SetListener(listener TabletPadGroupV2Listener, data a
 }
 
 func dispatchTabletPadGroupV2Buttons(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadGroupV2Listener).Buttons
-	if F == nil {
-		return fmt.Errorf("TabletPadGroupV2.Buttons has nil callback")
-	}
-
 	buttons, err := M.ReadArray()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "buttons", buttons)
+	L, K := O.GetListener().(TabletPadGroupV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "buttons", buttons)
+		return nil
 	}
-	F(O.GetData(), buttons)
-	return nil
+
+	F := L.Buttons
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "buttons", buttons)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadGroupV2(O), buttons)
+	}
+	return R
 }
 
 func dispatchTabletPadGroupV2Ring(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadGroupV2Listener).Ring
-	if F == nil {
-		return fmt.Errorf("TabletPadGroupV2.Ring has nil callback")
-	}
-
 	ring, err := M.ReadNewId(O, &TabletPadRingV2Interface)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "ring", wl.NewId(ring))
+	L, K := O.GetListener().(TabletPadGroupV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "ring", wl.NewId(ring))
+		return nil
 	}
-	F(O.GetData(), TabletPadRingV2(ring))
-	return nil
+
+	F := L.Ring
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "ring", wl.NewId(ring))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadGroupV2(O), TabletPadRingV2(ring))
+	}
+	return R
 }
 
 func dispatchTabletPadGroupV2Strip(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadGroupV2Listener).Strip
-	if F == nil {
-		return fmt.Errorf("TabletPadGroupV2.Strip has nil callback")
-	}
-
 	strip, err := M.ReadNewId(O, &TabletPadStripV2Interface)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "strip", wl.NewId(strip))
+	L, K := O.GetListener().(TabletPadGroupV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "strip", wl.NewId(strip))
+		return nil
 	}
-	F(O.GetData(), TabletPadStripV2(strip))
-	return nil
+
+	F := L.Strip
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "strip", wl.NewId(strip))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadGroupV2(O), TabletPadStripV2(strip))
+	}
+	return R
 }
 
 func dispatchTabletPadGroupV2Modes(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadGroupV2Listener).Modes
-	if F == nil {
-		return fmt.Errorf("TabletPadGroupV2.Modes has nil callback")
-	}
-
 	modes, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "modes", modes)
+	L, K := O.GetListener().(TabletPadGroupV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "modes", modes)
+		return nil
 	}
-	F(O.GetData(), modes)
-	return nil
+
+	F := L.Modes
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "modes", modes)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadGroupV2(O), modes)
+	}
+	return R
 }
 
 func dispatchTabletPadGroupV2Done(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadGroupV2Listener).Done
-	if F == nil {
-		return fmt.Errorf("TabletPadGroupV2.Done has nil callback")
+
+	L, K := O.GetListener().(TabletPadGroupV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "done")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Done
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "done")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadGroupV2(O))
+	}
+	return R
 }
 
 func dispatchTabletPadGroupV2ModeSwitch(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadGroupV2Listener).ModeSwitch
-	if F == nil {
-		return fmt.Errorf("TabletPadGroupV2.ModeSwitch has nil callback")
-	}
-
 	time, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -1840,11 +2111,22 @@ func dispatchTabletPadGroupV2ModeSwitch(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "mode_switch", time, serial, mode)
+	L, K := O.GetListener().(TabletPadGroupV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "mode_switch", time, serial, mode)
+		return nil
 	}
-	F(O.GetData(), time, serial, mode)
-	return nil
+
+	F := L.ModeSwitch
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "mode_switch", time, serial, mode)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadGroupV2(O), time, serial, mode)
+	}
+	return R
 }
 
 // # Destroy the pad object
@@ -1897,7 +2179,7 @@ type TabletPadV2Listener struct {
 	//
 	// This event is sent in the initial burst of events before the
 	// wp_tablet_pad.done event. At least one group will be announced.
-	Group func(data any, padGroup TabletPadGroupV2)
+	Group func(data any, self TabletPadV2, padGroup TabletPadGroupV2) error
 
 	// # Path to the device
 	//
@@ -1911,7 +2193,7 @@ type TabletPadV2Listener struct {
 	//
 	// This event is sent in the initial burst of events before the
 	// wp_tablet_pad.done event.
-	Path func(data any, path string)
+	Path func(data any, self TabletPadV2, path string) error
 
 	// # Buttons announced
 	//
@@ -1921,30 +2203,30 @@ type TabletPadV2Listener struct {
 	// This event is sent in the initial burst of events before the
 	// wp_tablet_pad.done event. This event is only sent when at least one
 	// button is available.
-	Buttons func(data any, buttons uint32)
+	Buttons func(data any, self TabletPadV2, buttons uint32) error
 
 	// # Pad description event sequence complete
 	//
 	// This event signals the end of the initial burst of descriptive
 	// events. A client may consider the static description of the pad to
 	// be complete and finalize initialization of the pad.
-	Done func(data any)
+	Done func(data any, self TabletPadV2) error
 
 	// # Physical button state
 	//
 	// Sent whenever the physical state of a button changes.
-	Button func(data any, time uint32, button uint32, state TabletPadV2ButtonState)
+	Button func(data any, self TabletPadV2, time uint32, button uint32, state TabletPadV2ButtonState) error
 
 	// # Enter event
 	//
 	// Notification that this pad is focused on the specified surface.
-	Enter func(data any, serial uint32, tablet TabletV2, surface wl.Surface)
+	Enter func(data any, self TabletPadV2, serial uint32, tablet TabletV2, surface wl.Surface) error
 
 	// # Leave event
 	//
 	// Notification that this pad is no longer focused on the specified
 	// surface.
-	Leave func(data any, serial uint32, surface wl.Surface)
+	Leave func(data any, self TabletPadV2, serial uint32, surface wl.Surface) error
 
 	// # Pad removed event
 	//
@@ -1954,7 +2236,7 @@ type TabletPadV2Listener struct {
 	// When this event is received, the client must destroy all rings, strips
 	// and groups that were offered by this pad, and issue wp_tablet_pad.destroy
 	// the pad itself.
-	Removed func(data any)
+	Removed func(data any, self TabletPadV2) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -1997,75 +2279,98 @@ func (v TabletPadV2ButtonState) String() string {
 }
 
 func dispatchTabletPadV2Group(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadV2Listener).Group
-	if F == nil {
-		return fmt.Errorf("TabletPadV2.Group has nil callback")
-	}
-
 	padGroup, err := M.ReadNewId(O, &TabletPadGroupV2Interface)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "group", wl.NewId(padGroup))
+	L, K := O.GetListener().(TabletPadV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "group", wl.NewId(padGroup))
+		return nil
 	}
-	F(O.GetData(), TabletPadGroupV2(padGroup))
-	return nil
+
+	F := L.Group
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "group", wl.NewId(padGroup))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadV2(O), TabletPadGroupV2(padGroup))
+	}
+	return R
 }
 
 func dispatchTabletPadV2Path(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadV2Listener).Path
-	if F == nil {
-		return fmt.Errorf("TabletPadV2.Path has nil callback")
-	}
-
 	path, err := M.ReadString(false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "path", path)
+	L, K := O.GetListener().(TabletPadV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "path", path)
+		return nil
 	}
-	F(O.GetData(), path)
-	return nil
+
+	F := L.Path
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "path", path)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadV2(O), path)
+	}
+	return R
 }
 
 func dispatchTabletPadV2Buttons(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadV2Listener).Buttons
-	if F == nil {
-		return fmt.Errorf("TabletPadV2.Buttons has nil callback")
-	}
-
 	buttons, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "buttons", buttons)
+	L, K := O.GetListener().(TabletPadV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "buttons", buttons)
+		return nil
 	}
-	F(O.GetData(), buttons)
-	return nil
+
+	F := L.Buttons
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "buttons", buttons)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadV2(O), buttons)
+	}
+	return R
 }
 
 func dispatchTabletPadV2Done(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadV2Listener).Done
-	if F == nil {
-		return fmt.Errorf("TabletPadV2.Done has nil callback")
+
+	L, K := O.GetListener().(TabletPadV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "done")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Done
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "done")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadV2(O))
+	}
+	return R
 }
 
 func dispatchTabletPadV2Button(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadV2Listener).Button
-	if F == nil {
-		return fmt.Errorf("TabletPadV2.Button has nil callback")
-	}
-
 	time, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -2079,19 +2384,25 @@ func dispatchTabletPadV2Button(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "button", time, button, uint32(state))
+	L, K := O.GetListener().(TabletPadV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "button", time, button, uint32(state))
+		return nil
 	}
-	F(O.GetData(), time, button, TabletPadV2ButtonState(state))
-	return nil
+
+	F := L.Button
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "button", time, button, uint32(state))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadV2(O), time, button, TabletPadV2ButtonState(state))
+	}
+	return R
 }
 
 func dispatchTabletPadV2Enter(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadV2Listener).Enter
-	if F == nil {
-		return fmt.Errorf("TabletPadV2.Enter has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -2105,19 +2416,25 @@ func dispatchTabletPadV2Enter(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "enter", serial, wl.Object(tablet), wl.Object(surface))
+	L, K := O.GetListener().(TabletPadV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "enter", serial, wl.Object(tablet), wl.Object(surface))
+		return nil
 	}
-	F(O.GetData(), serial, TabletV2(tablet), wl.Surface(surface))
-	return nil
+
+	F := L.Enter
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "enter", serial, wl.Object(tablet), wl.Object(surface))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadV2(O), serial, TabletV2(tablet), wl.Surface(surface))
+	}
+	return R
 }
 
 func dispatchTabletPadV2Leave(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadV2Listener).Leave
-	if F == nil {
-		return fmt.Errorf("TabletPadV2.Leave has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -2127,21 +2444,42 @@ func dispatchTabletPadV2Leave(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "leave", serial, wl.Object(surface))
+	L, K := O.GetListener().(TabletPadV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "leave", serial, wl.Object(surface))
+		return nil
 	}
-	F(O.GetData(), serial, wl.Surface(surface))
-	return nil
+
+	F := L.Leave
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "leave", serial, wl.Object(surface))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadV2(O), serial, wl.Surface(surface))
+	}
+	return R
 }
 
 func dispatchTabletPadV2Removed(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TabletPadV2Listener).Removed
-	if F == nil {
-		return fmt.Errorf("TabletPadV2.Removed has nil callback")
+
+	L, K := O.GetListener().(TabletPadV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "removed")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Removed
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "removed")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadV2(O))
+	}
+	return R
 }
 
 // # Set compositor feedback

@@ -175,7 +175,7 @@ type ExportedV2Listener struct {
 	// reference. It may be shared with any client, which then can use it to
 	// import the surface by calling xdg_importer.import_toplevel. A handle
 	// may be used to import the surface multiple times.
-	Handle func(data any, handle string)
+	Handle func(data any, self ExportedV2, handle string) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -196,21 +196,27 @@ func (o *ExportedV2) SetListener(listener ExportedV2Listener, data any) {
 }
 
 func dispatchExportedV2Handle(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ExportedV2Listener).Handle
-	if F == nil {
-		return fmt.Errorf("ExportedV2.Handle has nil callback")
-	}
-
 	handle, err := M.ReadString(false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "handle", handle)
+	L, K := O.GetListener().(ExportedV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "handle", handle)
+		return nil
 	}
-	F(O.GetData(), handle)
-	return nil
+
+	F := L.Handle
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "handle", handle)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ExportedV2(O), handle)
+	}
+	return R
 }
 
 // # Unexport the exported surface
@@ -244,7 +250,7 @@ type ImportedV2Listener struct {
 	// up has been invalidated. This may happen for various reasons, for
 	// example if the exported surface or the exported surface handle has been
 	// destroyed, if the handle used for importing was invalid.
-	Destroyed func(data any)
+	Destroyed func(data any, self ImportedV2) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -290,13 +296,23 @@ func (v ImportedV2Error) String() string {
 }
 
 func dispatchImportedV2Destroyed(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImportedV2Listener).Destroyed
-	if F == nil {
-		return fmt.Errorf("ImportedV2.Destroyed has nil callback")
+
+	L, K := O.GetListener().(ImportedV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "destroyed")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Destroyed
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "destroyed")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImportedV2(O))
+	}
+	return R
 }
 
 // # Destroy the xdg_imported object

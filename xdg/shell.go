@@ -57,7 +57,7 @@ type WmBaseListener struct {
 	//
 	// A compositor is free to ping in any way it wants, but a client must
 	// always respond to any xdg_wm_base object it created.
-	Ping func(data any, serial uint32)
+	Ping func(data any, self WmBase, serial uint32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -105,21 +105,27 @@ func (v WmBaseError) String() string {
 }
 
 func dispatchWmBasePing(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(WmBaseListener).Ping
-	if F == nil {
-		return fmt.Errorf("WmBase.Ping has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "ping", serial)
+	L, K := O.GetListener().(WmBaseListener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "ping", serial)
+		return nil
 	}
-	F(O.GetData(), serial)
-	return nil
+
+	F := L.Ping
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "ping", serial)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), WmBase(O), serial)
+	}
+	return R
 }
 
 // # Destroy xdg_wm_base
@@ -682,7 +688,7 @@ type SurfaceListener struct {
 	//
 	// If the client receives multiple configure events before it can respond
 	// to one, it is free to discard all but the last event it received.
-	Configure func(data any, serial uint32)
+	Configure func(data any, self Surface, serial uint32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -729,21 +735,27 @@ func (v SurfaceError) String() string {
 }
 
 func dispatchSurfaceConfigure(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(SurfaceListener).Configure
-	if F == nil {
-		return fmt.Errorf("Surface.Configure has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "configure", serial)
+	L, K := O.GetListener().(SurfaceListener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "configure", serial)
+		return nil
 	}
-	F(O.GetData(), serial)
-	return nil
+
+	F := L.Configure
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "configure", serial)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), Surface(O), serial)
+	}
+	return R
 }
 
 // # Destroy the xdg_surface
@@ -955,7 +967,7 @@ type ToplevelListener struct {
 	//
 	// Clients must send an ack_configure in response to this event. See
 	// xdg_surface.configure and xdg_surface.ack_configure for details.
-	Configure func(data any, width int32, height int32, states []byte)
+	Configure func(data any, self Toplevel, width int32, height int32, states []byte) error
 
 	// # Surface wants to be closed
 	//
@@ -967,7 +979,7 @@ type ToplevelListener struct {
 	// This is only a request that the user intends to close the
 	// window. The client may choose to ignore this request, or show
 	// a dialog to ask the user to save their data, etc.
-	Close func(data any)
+	Close func(data any, self Toplevel) error
 
 	// # Recommended window geometry bounds
 	//
@@ -986,7 +998,7 @@ type ToplevelListener struct {
 	// The bounds may change at any point, and in such a case, a new
 	// xdg_toplevel.configure_bounds will be sent, followed by
 	// xdg_toplevel.configure and xdg_surface.configure.
-	ConfigureBounds func(data any, width int32, height int32)
+	ConfigureBounds func(data any, self Toplevel, width int32, height int32) error
 
 	// # Compositor capabilities
 	//
@@ -1010,7 +1022,7 @@ type ToplevelListener struct {
 	//
 	// The capabilities are sent as an array of 32-bit unsigned integers in
 	// native endianness.
-	WmCapabilities func(data any, capabilities []byte)
+	WmCapabilities func(data any, self Toplevel, capabilities []byte) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -1195,11 +1207,6 @@ func (v ToplevelWmCapabilities) String() string {
 }
 
 func dispatchToplevelConfigure(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ToplevelListener).Configure
-	if F == nil {
-		return fmt.Errorf("Toplevel.Configure has nil callback")
-	}
-
 	width, err := M.ReadInt()
 	if err != nil {
 		return err
@@ -1213,29 +1220,45 @@ func dispatchToplevelConfigure(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "configure", width, height, states)
+	L, K := O.GetListener().(ToplevelListener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "configure", width, height, states)
+		return nil
 	}
-	F(O.GetData(), width, height, states)
-	return nil
+
+	F := L.Configure
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "configure", width, height, states)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), Toplevel(O), width, height, states)
+	}
+	return R
 }
 
 func dispatchToplevelClose(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ToplevelListener).Close
-	if F == nil {
-		return fmt.Errorf("Toplevel.Close has nil callback")
+
+	L, K := O.GetListener().(ToplevelListener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "close")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Close
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "close")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), Toplevel(O))
+	}
+	return R
 }
 
 func dispatchToplevelConfigureBounds(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ToplevelListener).ConfigureBounds
-	if F == nil {
-		return fmt.Errorf("Toplevel.ConfigureBounds has nil callback")
-	}
-
 	width, err := M.ReadInt()
 	if err != nil {
 		return err
@@ -1245,29 +1268,46 @@ func dispatchToplevelConfigureBounds(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "configure_bounds", width, height)
+	L, K := O.GetListener().(ToplevelListener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "configure_bounds", width, height)
+		return nil
 	}
-	F(O.GetData(), width, height)
-	return nil
+
+	F := L.ConfigureBounds
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "configure_bounds", width, height)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), Toplevel(O), width, height)
+	}
+	return R
 }
 
 func dispatchToplevelWmCapabilities(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ToplevelListener).WmCapabilities
-	if F == nil {
-		return fmt.Errorf("Toplevel.WmCapabilities has nil callback")
-	}
-
 	capabilities, err := M.ReadArray()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "wm_capabilities", capabilities)
+	L, K := O.GetListener().(ToplevelListener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "wm_capabilities", capabilities)
+		return nil
 	}
-	F(O.GetData(), capabilities)
-	return nil
+
+	F := L.WmCapabilities
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "wm_capabilities", capabilities)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), Toplevel(O), capabilities)
+	}
+	return R
 }
 
 // # Destroy the xdg_toplevel
@@ -1778,14 +1818,14 @@ type PopupListener struct {
 	// ever sent once for the initial configuration. Starting with version 3,
 	// it may be sent again if the popup is setup with an xdg_positioner with
 	// set_reactive requested, or in response to xdg_popup.reposition requests.
-	Configure func(data any, x int32, y int32, width int32, height int32)
+	Configure func(data any, self Popup, x int32, y int32, width int32, height int32) error
 
 	// # Popup interaction is done
 	//
 	// The popup_done event is sent out when a popup is dismissed by the
 	// compositor. The client should destroy the xdg_popup object at this
 	// point.
-	PopupDone func(data any)
+	PopupDone func(data any, self Popup) error
 
 	// # Signal the completion of a repositioned request
 	//
@@ -1804,7 +1844,7 @@ type PopupListener struct {
 	// The client should optionally update the content of the popup, but must
 	// acknowledge the new popup configuration for the new position to take
 	// effect. See xdg_surface.ack_configure for details.
-	Repositioned func(data any, token uint32)
+	Repositioned func(data any, self Popup, token uint32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -1846,11 +1886,6 @@ func (v PopupError) String() string {
 }
 
 func dispatchPopupConfigure(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PopupListener).Configure
-	if F == nil {
-		return fmt.Errorf("Popup.Configure has nil callback")
-	}
-
 	x, err := M.ReadInt()
 	if err != nil {
 		return err
@@ -1868,39 +1903,66 @@ func dispatchPopupConfigure(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "configure", x, y, width, height)
+	L, K := O.GetListener().(PopupListener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "configure", x, y, width, height)
+		return nil
 	}
-	F(O.GetData(), x, y, width, height)
-	return nil
+
+	F := L.Configure
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "configure", x, y, width, height)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), Popup(O), x, y, width, height)
+	}
+	return R
 }
 
 func dispatchPopupPopupDone(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PopupListener).PopupDone
-	if F == nil {
-		return fmt.Errorf("Popup.PopupDone has nil callback")
+
+	L, K := O.GetListener().(PopupListener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "popup_done")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.PopupDone
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "popup_done")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), Popup(O))
+	}
+	return R
 }
 
 func dispatchPopupRepositioned(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PopupListener).Repositioned
-	if F == nil {
-		return fmt.Errorf("Popup.Repositioned has nil callback")
-	}
-
 	token, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "repositioned", token)
+	L, K := O.GetListener().(PopupListener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "repositioned", token)
+		return nil
 	}
-	F(O.GetData(), token)
-	return nil
+
+	F := L.Repositioned
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "repositioned", token)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), Popup(O), token)
+	}
+	return R
 }
 
 // # Remove xdg_popup interface

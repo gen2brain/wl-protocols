@@ -65,26 +65,26 @@ type TextInputV1Listener struct {
 	//
 	// Notify the text_input object when it received focus. Typically in
 	// response to an activate request.
-	Enter func(data any, surface wl.Surface)
+	Enter func(data any, self TextInputV1, surface wl.Surface) error
 
 	// # Leave event
 	//
 	// Notify the text_input object when it lost focus. Either in response
 	// to a deactivate request or when the assigned surface lost focus or was
 	// destroyed.
-	Leave func(data any)
+	Leave func(data any, self TextInputV1) error
 
 	// # Modifiers map
 	//
 	// Transfer an array of 0-terminated modifier names. The position in
 	// the array is the index of the modifier as used in the modifiers
 	// bitmask in the keysym event.
-	ModifiersMap func(data any, _map []byte)
+	ModifiersMap func(data any, self TextInputV1, _map []byte) error
 
 	// # State of the input panel
 	//
 	// Notify when the visibility state of the input panel changed.
-	InputPanelState func(data any, state uint32)
+	InputPanelState func(data any, self TextInputV1, state uint32) error
 
 	// # Pre-edit
 	//
@@ -97,7 +97,7 @@ type TextInputV1Listener struct {
 	//
 	// The text input should also handle all preedit_style and preedit_cursor
 	// events occurring directly before preedit_string.
-	PreeditString func(data any, serial uint32, text string, commit string)
+	PreeditString func(data any, self TextInputV1, serial uint32, text string, commit string) error
 
 	// # Pre-edit styling
 	//
@@ -108,7 +108,7 @@ type TextInputV1Listener struct {
 	// events.
 	//
 	// This event is handled as part of a following preedit_string event.
-	PreeditStyling func(data any, index uint32, length uint32, style TextInputV1PreeditStyle)
+	PreeditStyling func(data any, self TextInputV1, index uint32, length uint32, style TextInputV1PreeditStyle) error
 
 	// # Pre-edit cursor
 	//
@@ -117,7 +117,7 @@ type TextInputV1Listener struct {
 	// negative number no cursor is shown.
 	//
 	// This event is handled as part of a following preedit_string event.
-	PreeditCursor func(data any, index int32)
+	PreeditCursor func(data any, self TextInputV1, index int32) error
 
 	// # Commit
 	//
@@ -128,7 +128,7 @@ type TextInputV1Listener struct {
 	// the input cursor should be moved (see cursor_position).
 	//
 	// Any previously set composing text should be removed.
-	CommitString func(data any, serial uint32, text string)
+	CommitString func(data any, self TextInputV1, serial uint32, text string) error
 
 	// # Set cursor to new position
 	//
@@ -136,7 +136,7 @@ type TextInputV1Listener struct {
 	//
 	// This event should be handled as part of a following commit_string
 	// event.
-	CursorPosition func(data any, index int32, anchor int32)
+	CursorPosition func(data any, self TextInputV1, index int32, anchor int32) error
 
 	// # Delete surrounding text
 	//
@@ -148,7 +148,7 @@ type TextInputV1Listener struct {
 	//
 	// This event should be handled as part of a following commit_string
 	// event.
-	DeleteSurroundingText func(data any, index int32, length uint32)
+	DeleteSurroundingText func(data any, self TextInputV1, index int32, length uint32) error
 
 	// # Keysym
 	//
@@ -158,13 +158,13 @@ type TextInputV1Listener struct {
 	// the wl_keyboard key event convention. Sym is an XKB keysym, state a
 	// wl_keyboard key_state. Modifiers are a mask for effective modifiers
 	// (where the modifier indices are set by the modifiers_map event)
-	Keysym func(data any, serial uint32, time uint32, sym uint32, state uint32, modifiers uint32)
+	Keysym func(data any, self TextInputV1, serial uint32, time uint32, sym uint32, state uint32, modifiers uint32) error
 
 	// # Language
 	//
 	// Sets the language of the input text. The "language" argument is an
 	// RFC-3066 format language tag.
-	Language func(data any, serial uint32, language string)
+	Language func(data any, self TextInputV1, serial uint32, language string) error
 
 	// # Text direction
 	//
@@ -173,7 +173,7 @@ type TextInputV1Listener struct {
 	// It is mainly needed for showing an input cursor on the correct side of
 	// the editor when there is no input done yet and making sure neutral
 	// direction text is laid out properly.
-	TextDirection func(data any, serial uint32, direction TextInputV1TextDirection)
+	TextDirection func(data any, self TextInputV1, serial uint32, direction TextInputV1TextDirection) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -304,75 +304,98 @@ func (v TextInputV1TextDirection) String() string {
 }
 
 func dispatchTextInputV1Enter(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV1Listener).Enter
-	if F == nil {
-		return fmt.Errorf("TextInputV1.Enter has nil callback")
-	}
-
 	surface, err := M.ReadObject(O.GetDisplay(), false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "enter", wl.Object(surface))
+	L, K := O.GetListener().(TextInputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "enter", wl.Object(surface))
+		return nil
 	}
-	F(O.GetData(), wl.Surface(surface))
-	return nil
+
+	F := L.Enter
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "enter", wl.Object(surface))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV1(O), wl.Surface(surface))
+	}
+	return R
 }
 
 func dispatchTextInputV1Leave(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV1Listener).Leave
-	if F == nil {
-		return fmt.Errorf("TextInputV1.Leave has nil callback")
+
+	L, K := O.GetListener().(TextInputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "leave")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Leave
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "leave")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV1(O))
+	}
+	return R
 }
 
 func dispatchTextInputV1ModifiersMap(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV1Listener).ModifiersMap
-	if F == nil {
-		return fmt.Errorf("TextInputV1.ModifiersMap has nil callback")
-	}
-
 	_map, err := M.ReadArray()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "modifiers_map", _map)
+	L, K := O.GetListener().(TextInputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "modifiers_map", _map)
+		return nil
 	}
-	F(O.GetData(), _map)
-	return nil
+
+	F := L.ModifiersMap
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "modifiers_map", _map)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV1(O), _map)
+	}
+	return R
 }
 
 func dispatchTextInputV1InputPanelState(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV1Listener).InputPanelState
-	if F == nil {
-		return fmt.Errorf("TextInputV1.InputPanelState has nil callback")
-	}
-
 	state, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "input_panel_state", state)
+	L, K := O.GetListener().(TextInputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "input_panel_state", state)
+		return nil
 	}
-	F(O.GetData(), state)
-	return nil
+
+	F := L.InputPanelState
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "input_panel_state", state)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV1(O), state)
+	}
+	return R
 }
 
 func dispatchTextInputV1PreeditString(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV1Listener).PreeditString
-	if F == nil {
-		return fmt.Errorf("TextInputV1.PreeditString has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -386,19 +409,25 @@ func dispatchTextInputV1PreeditString(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "preedit_string", serial, text, commit)
+	L, K := O.GetListener().(TextInputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "preedit_string", serial, text, commit)
+		return nil
 	}
-	F(O.GetData(), serial, text, commit)
-	return nil
+
+	F := L.PreeditString
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "preedit_string", serial, text, commit)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV1(O), serial, text, commit)
+	}
+	return R
 }
 
 func dispatchTextInputV1PreeditStyling(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV1Listener).PreeditStyling
-	if F == nil {
-		return fmt.Errorf("TextInputV1.PreeditStyling has nil callback")
-	}
-
 	index, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -412,37 +441,49 @@ func dispatchTextInputV1PreeditStyling(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "preedit_styling", index, length, uint32(style))
+	L, K := O.GetListener().(TextInputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "preedit_styling", index, length, uint32(style))
+		return nil
 	}
-	F(O.GetData(), index, length, TextInputV1PreeditStyle(style))
-	return nil
+
+	F := L.PreeditStyling
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "preedit_styling", index, length, uint32(style))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV1(O), index, length, TextInputV1PreeditStyle(style))
+	}
+	return R
 }
 
 func dispatchTextInputV1PreeditCursor(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV1Listener).PreeditCursor
-	if F == nil {
-		return fmt.Errorf("TextInputV1.PreeditCursor has nil callback")
-	}
-
 	index, err := M.ReadInt()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "preedit_cursor", index)
+	L, K := O.GetListener().(TextInputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "preedit_cursor", index)
+		return nil
 	}
-	F(O.GetData(), index)
-	return nil
+
+	F := L.PreeditCursor
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "preedit_cursor", index)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV1(O), index)
+	}
+	return R
 }
 
 func dispatchTextInputV1CommitString(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV1Listener).CommitString
-	if F == nil {
-		return fmt.Errorf("TextInputV1.CommitString has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -452,19 +493,25 @@ func dispatchTextInputV1CommitString(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "commit_string", serial, text)
+	L, K := O.GetListener().(TextInputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "commit_string", serial, text)
+		return nil
 	}
-	F(O.GetData(), serial, text)
-	return nil
+
+	F := L.CommitString
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "commit_string", serial, text)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV1(O), serial, text)
+	}
+	return R
 }
 
 func dispatchTextInputV1CursorPosition(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV1Listener).CursorPosition
-	if F == nil {
-		return fmt.Errorf("TextInputV1.CursorPosition has nil callback")
-	}
-
 	index, err := M.ReadInt()
 	if err != nil {
 		return err
@@ -474,19 +521,25 @@ func dispatchTextInputV1CursorPosition(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "cursor_position", index, anchor)
+	L, K := O.GetListener().(TextInputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "cursor_position", index, anchor)
+		return nil
 	}
-	F(O.GetData(), index, anchor)
-	return nil
+
+	F := L.CursorPosition
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "cursor_position", index, anchor)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV1(O), index, anchor)
+	}
+	return R
 }
 
 func dispatchTextInputV1DeleteSurroundingText(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV1Listener).DeleteSurroundingText
-	if F == nil {
-		return fmt.Errorf("TextInputV1.DeleteSurroundingText has nil callback")
-	}
-
 	index, err := M.ReadInt()
 	if err != nil {
 		return err
@@ -496,19 +549,25 @@ func dispatchTextInputV1DeleteSurroundingText(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "delete_surrounding_text", index, length)
+	L, K := O.GetListener().(TextInputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "delete_surrounding_text", index, length)
+		return nil
 	}
-	F(O.GetData(), index, length)
-	return nil
+
+	F := L.DeleteSurroundingText
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "delete_surrounding_text", index, length)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV1(O), index, length)
+	}
+	return R
 }
 
 func dispatchTextInputV1Keysym(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV1Listener).Keysym
-	if F == nil {
-		return fmt.Errorf("TextInputV1.Keysym has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -530,19 +589,25 @@ func dispatchTextInputV1Keysym(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "keysym", serial, time, sym, state, modifiers)
+	L, K := O.GetListener().(TextInputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "keysym", serial, time, sym, state, modifiers)
+		return nil
 	}
-	F(O.GetData(), serial, time, sym, state, modifiers)
-	return nil
+
+	F := L.Keysym
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "keysym", serial, time, sym, state, modifiers)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV1(O), serial, time, sym, state, modifiers)
+	}
+	return R
 }
 
 func dispatchTextInputV1Language(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV1Listener).Language
-	if F == nil {
-		return fmt.Errorf("TextInputV1.Language has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -552,19 +617,25 @@ func dispatchTextInputV1Language(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "language", serial, language)
+	L, K := O.GetListener().(TextInputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "language", serial, language)
+		return nil
 	}
-	F(O.GetData(), serial, language)
-	return nil
+
+	F := L.Language
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "language", serial, language)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV1(O), serial, language)
+	}
+	return R
 }
 
 func dispatchTextInputV1TextDirection(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV1Listener).TextDirection
-	if F == nil {
-		return fmt.Errorf("TextInputV1.TextDirection has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -574,11 +645,22 @@ func dispatchTextInputV1TextDirection(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "text_direction", serial, uint32(direction))
+	L, K := O.GetListener().(TextInputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "text_direction", serial, uint32(direction))
+		return nil
 	}
-	F(O.GetData(), serial, TextInputV1TextDirection(direction))
-	return nil
+
+	F := L.TextDirection
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "text_direction", serial, uint32(direction))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV1(O), serial, TextInputV1TextDirection(direction))
+	}
+	return R
 }
 
 // # Request activation

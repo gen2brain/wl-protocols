@@ -21,11 +21,7 @@
 
 package zxdg
 
-import (
-	"fmt"
-
-	"codeberg.org/tesselslate/wl"
-)
+import "codeberg.org/tesselslate/wl"
 
 // # Manage xdg_output objects
 //
@@ -97,7 +93,7 @@ type OutputV1Listener struct {
 	// The logical_position event is sent after creating an xdg_output
 	// (see xdg_output_manager.get_xdg_output) and whenever the location
 	// of the output changes within the global compositor space.
-	LogicalPosition func(data any, x int32, y int32)
+	LogicalPosition func(data any, self OutputV1, x int32, y int32) error
 
 	// # Size of the output in the global compositor space
 	//
@@ -131,7 +127,7 @@ type OutputV1Listener struct {
 	// size of the output changes, either as a result of a change in the
 	// applied scale or because of a change in the corresponding output
 	// mode(see wl_output.mode) or transform (see wl_output.transform).
-	LogicalSize func(data any, width int32, height int32)
+	LogicalSize func(data any, self OutputV1, width int32, height int32) error
 
 	// # All information about the output have been sent
 	//
@@ -144,7 +140,7 @@ type OutputV1Listener struct {
 	// For objects version 3 onwards, this event is deprecated. Compositors
 	// are not required to send it anymore and must send wl_output.done
 	// instead.
-	Done func(data any)
+	Done func(data any, self OutputV1) error
 
 	// # Name of this output
 	//
@@ -169,7 +165,7 @@ type OutputV1Listener struct {
 	//
 	//	This event is deprecated, instead clients should use wl_output.name.
 	//	Compositors must still support this event.
-	Name func(data any, name string)
+	Name func(data any, self OutputV1, name string) error
 
 	// # Human-readable description of this output
 	//
@@ -191,7 +187,7 @@ type OutputV1Listener struct {
 	//
 	// This event is deprecated, instead clients should use
 	// wl_output.description. Compositors must still support this event.
-	Description func(data any, description string)
+	Description func(data any, self OutputV1, description string) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -212,11 +208,6 @@ func (o *OutputV1) SetListener(listener OutputV1Listener, data any) {
 }
 
 func dispatchOutputV1LogicalPosition(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(OutputV1Listener).LogicalPosition
-	if F == nil {
-		return fmt.Errorf("OutputV1.LogicalPosition has nil callback")
-	}
-
 	x, err := M.ReadInt()
 	if err != nil {
 		return err
@@ -226,19 +217,25 @@ func dispatchOutputV1LogicalPosition(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "logical_position", x, y)
+	L, K := O.GetListener().(OutputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "logical_position", x, y)
+		return nil
 	}
-	F(O.GetData(), x, y)
-	return nil
+
+	F := L.LogicalPosition
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "logical_position", x, y)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), OutputV1(O), x, y)
+	}
+	return R
 }
 
 func dispatchOutputV1LogicalSize(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(OutputV1Listener).LogicalSize
-	if F == nil {
-		return fmt.Errorf("OutputV1.LogicalSize has nil callback")
-	}
-
 	width, err := M.ReadInt()
 	if err != nil {
 		return err
@@ -248,57 +245,90 @@ func dispatchOutputV1LogicalSize(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "logical_size", width, height)
+	L, K := O.GetListener().(OutputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "logical_size", width, height)
+		return nil
 	}
-	F(O.GetData(), width, height)
-	return nil
+
+	F := L.LogicalSize
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "logical_size", width, height)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), OutputV1(O), width, height)
+	}
+	return R
 }
 
 func dispatchOutputV1Done(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(OutputV1Listener).Done
-	if F == nil {
-		return fmt.Errorf("OutputV1.Done has nil callback")
+
+	L, K := O.GetListener().(OutputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "done")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Done
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "done")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), OutputV1(O))
+	}
+	return R
 }
 
 func dispatchOutputV1Name(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(OutputV1Listener).Name
-	if F == nil {
-		return fmt.Errorf("OutputV1.Name has nil callback")
-	}
-
 	name, err := M.ReadString(false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "name", name)
+	L, K := O.GetListener().(OutputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "name", name)
+		return nil
 	}
-	F(O.GetData(), name)
-	return nil
+
+	F := L.Name
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "name", name)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), OutputV1(O), name)
+	}
+	return R
 }
 
 func dispatchOutputV1Description(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(OutputV1Listener).Description
-	if F == nil {
-		return fmt.Errorf("OutputV1.Description has nil callback")
-	}
-
 	description, err := M.ReadString(false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "description", description)
+	L, K := O.GetListener().(OutputV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "description", description)
+		return nil
 	}
-	F(O.GetData(), description)
-	return nil
+
+	F := L.Description
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "description", description)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), OutputV1(O), description)
+	}
+	return R
 }
 
 // # Destroy the xdg_output object

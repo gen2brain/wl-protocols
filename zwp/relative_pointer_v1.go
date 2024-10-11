@@ -22,11 +22,7 @@
 
 package zwp
 
-import (
-	"fmt"
-
-	"codeberg.org/tesselslate/wl"
-)
+import "codeberg.org/tesselslate/wl"
 
 // # Get relative pointer objects
 //
@@ -117,7 +113,7 @@ type RelativePointerV1Listener struct {
 	// If the client needs button events or focus state, it can receive them
 	// from a wl_pointer object of the same seat that the wp_relative_pointer
 	// object is associated with.
-	RelativeMotion func(data any, utimeHi uint32, utimeLo uint32, dx float64, dy float64, dxUnaccel float64, dyUnaccel float64)
+	RelativeMotion func(data any, self RelativePointerV1, utimeHi uint32, utimeLo uint32, dx float64, dy float64, dxUnaccel float64, dyUnaccel float64) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -138,11 +134,6 @@ func (o *RelativePointerV1) SetListener(listener RelativePointerV1Listener, data
 }
 
 func dispatchRelativePointerV1RelativeMotion(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(RelativePointerV1Listener).RelativeMotion
-	if F == nil {
-		return fmt.Errorf("RelativePointerV1.RelativeMotion has nil callback")
-	}
-
 	utimeHi, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -168,11 +159,22 @@ func dispatchRelativePointerV1RelativeMotion(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "relative_motion", utimeHi, utimeLo, dx, dy, dxUnaccel, dyUnaccel)
+	L, K := O.GetListener().(RelativePointerV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "relative_motion", utimeHi, utimeLo, dx, dy, dxUnaccel, dyUnaccel)
+		return nil
 	}
-	F(O.GetData(), utimeHi, utimeLo, dx, dy, dxUnaccel, dyUnaccel)
-	return nil
+
+	F := L.RelativeMotion
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "relative_motion", utimeHi, utimeLo, dx, dy, dxUnaccel, dyUnaccel)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), RelativePointerV1(O), utimeHi, utimeLo, dx, dy, dxUnaccel, dyUnaccel)
+	}
+	return R
 }
 
 // Release the relative pointer object

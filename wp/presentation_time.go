@@ -79,7 +79,7 @@ type PresentationListener struct {
 	// irrelevant. Precision of one millisecond or better is
 	// recommended. Clients must be able to query the current clock
 	// value directly, not by asking the compositor.
-	ClockId func(data any, clkId uint32)
+	ClockId func(data any, self Presentation, clkId uint32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -126,21 +126,27 @@ func (v PresentationError) String() string {
 }
 
 func dispatchPresentationClockId(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PresentationListener).ClockId
-	if F == nil {
-		return fmt.Errorf("Presentation.ClockId has nil callback")
-	}
-
 	clkId, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "clock_id", clkId)
+	L, K := O.GetListener().(PresentationListener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "clock_id", clkId)
+		return nil
 	}
-	F(O.GetData(), clkId)
-	return nil
+
+	F := L.ClockId
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "clock_id", clkId)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), Presentation(O), clkId)
+	}
+	return R
 }
 
 // # Unbind from the presentation interface
@@ -210,7 +216,7 @@ type PresentationFeedbackListener struct {
 	// times, this event is sent for each bound instance that matches
 	// the synchronized output. If a client has not bound to the
 	// right wl_output global at all, this event is not sent.
-	SyncOutput func(data any, output wl.Output)
+	SyncOutput func(data any, self PresentationFeedback, output wl.Output) error
 
 	// # The content update was displayed
 	//
@@ -255,12 +261,12 @@ type PresentationFeedbackListener struct {
 	// refresh cycle, or the output device is self-refreshing without
 	// a way to query the refresh count, then the arguments seq_hi
 	// and seq_lo must be zero.
-	Presented func(data any, tvSecHi uint32, tvSecLo uint32, tvNsec uint32, refresh uint32, seqHi uint32, seqLo uint32, flags PresentationFeedbackKind)
+	Presented func(data any, self PresentationFeedback, tvSecHi uint32, tvSecLo uint32, tvNsec uint32, refresh uint32, seqHi uint32, seqLo uint32, flags PresentationFeedbackKind) error
 
 	// # The content update was not displayed
 	//
 	// The content update was never displayed to the user.
-	Discarded func(data any)
+	Discarded func(data any, self PresentationFeedback) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -332,29 +338,30 @@ func (v PresentationFeedbackKind) String() string {
 }
 
 func dispatchPresentationFeedbackSyncOutput(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PresentationFeedbackListener).SyncOutput
-	if F == nil {
-		return fmt.Errorf("PresentationFeedback.SyncOutput has nil callback")
-	}
-
 	output, err := M.ReadObject(O.GetDisplay(), false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "sync_output", wl.Object(output))
+	L, K := O.GetListener().(PresentationFeedbackListener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "sync_output", wl.Object(output))
+		return nil
 	}
-	F(O.GetData(), wl.Output(output))
-	return nil
+
+	F := L.SyncOutput
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "sync_output", wl.Object(output))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), PresentationFeedback(O), wl.Output(output))
+	}
+	return R
 }
 
 func dispatchPresentationFeedbackPresented(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PresentationFeedbackListener).Presented
-	if F == nil {
-		return fmt.Errorf("PresentationFeedback.Presented has nil callback")
-	}
-
 	tvSecHi, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -384,23 +391,44 @@ func dispatchPresentationFeedbackPresented(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "presented", tvSecHi, tvSecLo, tvNsec, refresh, seqHi, seqLo, uint32(flags))
+	L, K := O.GetListener().(PresentationFeedbackListener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "presented", tvSecHi, tvSecLo, tvNsec, refresh, seqHi, seqLo, uint32(flags))
+		return nil
 	}
-	F(O.GetData(), tvSecHi, tvSecLo, tvNsec, refresh, seqHi, seqLo, PresentationFeedbackKind(flags))
+
+	F := L.Presented
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "presented", tvSecHi, tvSecLo, tvNsec, refresh, seqHi, seqLo, uint32(flags))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), PresentationFeedback(O), tvSecHi, tvSecLo, tvNsec, refresh, seqHi, seqLo, PresentationFeedbackKind(flags))
+	}
 	O.Destroy()
 
-	return nil
+	return R
 }
 
 func dispatchPresentationFeedbackDiscarded(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(PresentationFeedbackListener).Discarded
-	if F == nil {
-		return fmt.Errorf("PresentationFeedback.Discarded has nil callback")
+
+	L, K := O.GetListener().(PresentationFeedbackListener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "discarded")
+		return nil
 	}
 
-	F(O.GetData())
+	F := L.Discarded
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "discarded")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), PresentationFeedback(O))
+	}
 	O.Destroy()
 
-	return nil
+	return R
 }

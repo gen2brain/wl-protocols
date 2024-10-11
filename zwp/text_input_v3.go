@@ -73,7 +73,7 @@ type TextInputV3Listener struct {
 	// When the seat has the keyboard capability the text-input focus follows
 	// the keyboard focus. This event sets the current surface for the
 	// text-input object.
-	Enter func(data any, surface wl.Surface)
+	Enter func(data any, self TextInputV3, surface wl.Surface) error
 
 	// # Leave event
 	//
@@ -88,7 +88,7 @@ type TextInputV3Listener struct {
 	//
 	// When the seat has the keyboard capability the text-input focus follows
 	// the keyboard focus.
-	Leave func(data any, surface wl.Surface)
+	Leave func(data any, self TextInputV3, surface wl.Surface) error
 
 	// # Pre-edit
 	//
@@ -110,7 +110,7 @@ type TextInputV3Listener struct {
 	//
 	// The initial value of text is an empty string, and cursor_begin,
 	// cursor_end and cursor_hidden are all 0.
-	PreeditString func(data any, text string, cursorBegin int32, cursorEnd int32)
+	PreeditString func(data any, self TextInputV3, text string, cursorBegin int32, cursorEnd int32) error
 
 	// # Text commit
 	//
@@ -122,7 +122,7 @@ type TextInputV3Listener struct {
 	// and reset to initial on the next zwp_text_input_v3.done event.
 	//
 	// The initial value of text is an empty string.
-	CommitString func(data any, text string)
+	CommitString func(data any, self TextInputV3, text string) error
 
 	// # Delete surrounding text
 	//
@@ -140,7 +140,7 @@ type TextInputV3Listener struct {
 	// and reset to initial on the next zwp_text_input_v3.done event.
 	//
 	// The initial values of both before_length and after_length are 0.
-	DeleteSurroundingText func(data any, beforeLength uint32, afterLength uint32)
+	DeleteSurroundingText func(data any, self TextInputV3, beforeLength uint32, afterLength uint32) error
 
 	// # Apply changes
 	//
@@ -171,7 +171,7 @@ type TextInputV3Listener struct {
 	// (set_surrounding_text, set_content_type and set_cursor_rectangle) on
 	// the zwp_text_input_v3 object should be sent and committed after
 	// receiving a zwp_text_input_v3.done event with a matching serial.
-	Done func(data any, serial uint32)
+	Done func(data any, self TextInputV3, serial uint32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -274,47 +274,54 @@ func (v TextInputV3ContentPurpose) String() string {
 }
 
 func dispatchTextInputV3Enter(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV3Listener).Enter
-	if F == nil {
-		return fmt.Errorf("TextInputV3.Enter has nil callback")
-	}
-
 	surface, err := M.ReadObject(O.GetDisplay(), false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "enter", wl.Object(surface))
+	L, K := O.GetListener().(TextInputV3Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "enter", wl.Object(surface))
+		return nil
 	}
-	F(O.GetData(), wl.Surface(surface))
-	return nil
+
+	F := L.Enter
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "enter", wl.Object(surface))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV3(O), wl.Surface(surface))
+	}
+	return R
 }
 
 func dispatchTextInputV3Leave(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV3Listener).Leave
-	if F == nil {
-		return fmt.Errorf("TextInputV3.Leave has nil callback")
-	}
-
 	surface, err := M.ReadObject(O.GetDisplay(), false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "leave", wl.Object(surface))
+	L, K := O.GetListener().(TextInputV3Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "leave", wl.Object(surface))
+		return nil
 	}
-	F(O.GetData(), wl.Surface(surface))
-	return nil
+
+	F := L.Leave
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "leave", wl.Object(surface))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV3(O), wl.Surface(surface))
+	}
+	return R
 }
 
 func dispatchTextInputV3PreeditString(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV3Listener).PreeditString
-	if F == nil {
-		return fmt.Errorf("TextInputV3.PreeditString has nil callback")
-	}
-
 	text, err := M.ReadString(true)
 	if err != nil {
 		return err
@@ -328,37 +335,49 @@ func dispatchTextInputV3PreeditString(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "preedit_string", text, cursorBegin, cursorEnd)
+	L, K := O.GetListener().(TextInputV3Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "preedit_string", text, cursorBegin, cursorEnd)
+		return nil
 	}
-	F(O.GetData(), text, cursorBegin, cursorEnd)
-	return nil
+
+	F := L.PreeditString
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "preedit_string", text, cursorBegin, cursorEnd)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV3(O), text, cursorBegin, cursorEnd)
+	}
+	return R
 }
 
 func dispatchTextInputV3CommitString(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV3Listener).CommitString
-	if F == nil {
-		return fmt.Errorf("TextInputV3.CommitString has nil callback")
-	}
-
 	text, err := M.ReadString(true)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "commit_string", text)
+	L, K := O.GetListener().(TextInputV3Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "commit_string", text)
+		return nil
 	}
-	F(O.GetData(), text)
-	return nil
+
+	F := L.CommitString
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "commit_string", text)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV3(O), text)
+	}
+	return R
 }
 
 func dispatchTextInputV3DeleteSurroundingText(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV3Listener).DeleteSurroundingText
-	if F == nil {
-		return fmt.Errorf("TextInputV3.DeleteSurroundingText has nil callback")
-	}
-
 	beforeLength, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -368,29 +387,46 @@ func dispatchTextInputV3DeleteSurroundingText(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "delete_surrounding_text", beforeLength, afterLength)
+	L, K := O.GetListener().(TextInputV3Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "delete_surrounding_text", beforeLength, afterLength)
+		return nil
 	}
-	F(O.GetData(), beforeLength, afterLength)
-	return nil
+
+	F := L.DeleteSurroundingText
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "delete_surrounding_text", beforeLength, afterLength)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV3(O), beforeLength, afterLength)
+	}
+	return R
 }
 
 func dispatchTextInputV3Done(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TextInputV3Listener).Done
-	if F == nil {
-		return fmt.Errorf("TextInputV3.Done has nil callback")
-	}
-
 	serial, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "done", serial)
+	L, K := O.GetListener().(TextInputV3Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "done", serial)
+		return nil
 	}
-	F(O.GetData(), serial)
-	return nil
+
+	F := L.Done
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "done", serial)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV3(O), serial)
+	}
+	return R
 }
 
 // # Destroy the wp_text_input

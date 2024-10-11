@@ -21,11 +21,7 @@
 
 package ext
 
-import (
-	"fmt"
-
-	"codeberg.org/tesselslate/wl"
-)
+import "codeberg.org/tesselslate/wl"
 
 // # Transient seat manager
 //
@@ -93,7 +89,7 @@ type TransientSeatV1Listener struct {
 	// It is sent exactly once, immediately after the transient seat is created
 	// and the new "wl_seat" global is advertised, if and only if the creation
 	// of the transient seat was allowed.
-	Ready func(data any, globalName uint32)
+	Ready func(data any, self TransientSeatV1, globalName uint32) error
 
 	// # Transient seat creation denied
 	//
@@ -104,7 +100,7 @@ type TransientSeatV1Listener struct {
 	// created, if and only if the creation of the transient seat was denied.
 	//
 	// After receiving this event, the client should destroy the object.
-	Denied func(data any)
+	Denied func(data any, self TransientSeatV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -125,31 +121,47 @@ func (o *TransientSeatV1) SetListener(listener TransientSeatV1Listener, data any
 }
 
 func dispatchTransientSeatV1Ready(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TransientSeatV1Listener).Ready
-	if F == nil {
-		return fmt.Errorf("TransientSeatV1.Ready has nil callback")
-	}
-
 	globalName, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "ready", globalName)
+	L, K := O.GetListener().(TransientSeatV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "ready", globalName)
+		return nil
 	}
-	F(O.GetData(), globalName)
-	return nil
+
+	F := L.Ready
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "ready", globalName)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TransientSeatV1(O), globalName)
+	}
+	return R
 }
 
 func dispatchTransientSeatV1Denied(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(TransientSeatV1Listener).Denied
-	if F == nil {
-		return fmt.Errorf("TransientSeatV1.Denied has nil callback")
+
+	L, K := O.GetListener().(TransientSeatV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "denied")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Denied
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "denied")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TransientSeatV1(O))
+	}
+	return R
 }
 
 // # Destroy transient seat

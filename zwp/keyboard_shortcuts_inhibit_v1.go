@@ -149,13 +149,13 @@ type KeyboardShortcutsInhibitorV1Listener struct {
 	// first becomes active or when the user instructs the compositor to
 	// re-enable and existing shortcuts inhibitor using any mechanism
 	// offered by the compositor.
-	Active func(data any)
+	Active func(data any, self KeyboardShortcutsInhibitorV1) error
 
 	// # Shortcuts are restored
 	//
 	// This event indicates that the shortcuts inhibitor is inactive,
 	// normal shortcuts processing is restored by the compositor.
-	Inactive func(data any)
+	Inactive func(data any, self KeyboardShortcutsInhibitorV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -176,23 +176,43 @@ func (o *KeyboardShortcutsInhibitorV1) SetListener(listener KeyboardShortcutsInh
 }
 
 func dispatchKeyboardShortcutsInhibitorV1Active(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(KeyboardShortcutsInhibitorV1Listener).Active
-	if F == nil {
-		return fmt.Errorf("KeyboardShortcutsInhibitorV1.Active has nil callback")
+
+	L, K := O.GetListener().(KeyboardShortcutsInhibitorV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "active")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Active
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "active")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), KeyboardShortcutsInhibitorV1(O))
+	}
+	return R
 }
 
 func dispatchKeyboardShortcutsInhibitorV1Inactive(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(KeyboardShortcutsInhibitorV1Listener).Inactive
-	if F == nil {
-		return fmt.Errorf("KeyboardShortcutsInhibitorV1.Inactive has nil callback")
+
+	L, K := O.GetListener().(KeyboardShortcutsInhibitorV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "inactive")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Inactive
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "inactive")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), KeyboardShortcutsInhibitorV1(O))
+	}
+	return R
 }
 
 // # Destroy the keyboard shortcuts inhibitor object

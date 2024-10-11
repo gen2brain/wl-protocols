@@ -74,7 +74,7 @@ type DrmLeaseDeviceV1Listener struct {
 	// The purpose of this event is to give the client the ability to
 	// query DRM and discover information which may help them pick the
 	// appropriate DRM device or select the appropriate connectors therein.
-	DrmFd func(data any, fd int)
+	DrmFd func(data any, self DrmLeaseDeviceV1, fd int) error
 
 	// # Advertise connectors available for leases
 	//
@@ -88,7 +88,7 @@ type DrmLeaseDeviceV1Listener struct {
 	// The compositor must send the drm_fd event before sending connectors.
 	// After the drm_fd event it will send all available connectors but may
 	// send additional connectors at any time.
-	Connector func(data any, id DrmLeaseConnectorV1)
+	Connector func(data any, self DrmLeaseDeviceV1, id DrmLeaseConnectorV1) error
 
 	// # Signals grouping of connectors
 	//
@@ -98,7 +98,7 @@ type DrmLeaseDeviceV1Listener struct {
 	// change or when a leased connector becomes available again. It will
 	// similarly send this event to group wp_drm_lease_connector_v1.withdrawn
 	// events of connectors of this device.
-	Done func(data any)
+	Done func(data any, self DrmLeaseDeviceV1) error
 
 	// # The compositor has finished using the device
 	//
@@ -107,7 +107,7 @@ type DrmLeaseDeviceV1Listener struct {
 	// The compositor will destroy this object immediately after sending the
 	// event and it will become invalid. The client should release any
 	// resources associated with this device after receiving this event.
-	Released func(data any)
+	Released func(data any, self DrmLeaseDeviceV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -133,58 +133,90 @@ func (o *DrmLeaseDeviceV1) SetListener(listener DrmLeaseDeviceV1Listener, data a
 }
 
 func dispatchDrmLeaseDeviceV1DrmFd(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(DrmLeaseDeviceV1Listener).DrmFd
-	if F == nil {
-		return fmt.Errorf("DrmLeaseDeviceV1.DrmFd has nil callback")
-	}
-
 	fd := M.ReadFd()
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "drm_fd", fd)
+	L, K := O.GetListener().(DrmLeaseDeviceV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "drm_fd", fd)
+		return nil
 	}
-	F(O.GetData(), fd)
-	return nil
+
+	F := L.DrmFd
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "drm_fd", fd)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), DrmLeaseDeviceV1(O), fd)
+	}
+	return R
 }
 
 func dispatchDrmLeaseDeviceV1Connector(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(DrmLeaseDeviceV1Listener).Connector
-	if F == nil {
-		return fmt.Errorf("DrmLeaseDeviceV1.Connector has nil callback")
-	}
-
 	id, err := M.ReadNewId(O, &DrmLeaseConnectorV1Interface)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "connector", wl.NewId(id))
+	L, K := O.GetListener().(DrmLeaseDeviceV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "connector", wl.NewId(id))
+		return nil
 	}
-	F(O.GetData(), DrmLeaseConnectorV1(id))
-	return nil
+
+	F := L.Connector
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "connector", wl.NewId(id))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), DrmLeaseDeviceV1(O), DrmLeaseConnectorV1(id))
+	}
+	return R
 }
 
 func dispatchDrmLeaseDeviceV1Done(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(DrmLeaseDeviceV1Listener).Done
-	if F == nil {
-		return fmt.Errorf("DrmLeaseDeviceV1.Done has nil callback")
+
+	L, K := O.GetListener().(DrmLeaseDeviceV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "done")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Done
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "done")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), DrmLeaseDeviceV1(O))
+	}
+	return R
 }
 
 func dispatchDrmLeaseDeviceV1Released(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(DrmLeaseDeviceV1Listener).Released
-	if F == nil {
-		return fmt.Errorf("DrmLeaseDeviceV1.Released has nil callback")
+
+	L, K := O.GetListener().(DrmLeaseDeviceV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "released")
+		return nil
 	}
 
-	F(O.GetData())
+	F := L.Released
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "released")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), DrmLeaseDeviceV1(O))
+	}
 	O.Destroy()
 
-	return nil
+	return R
 }
 
 // # Create a lease request object
@@ -246,7 +278,7 @@ type DrmLeaseConnectorV1Listener struct {
 	// If the compositor supports wl_output version 4 and this connector
 	// corresponds to a wl_output, the compositor should use the same name as
 	// for the wl_output.
-	Name func(data any, name string)
+	Name func(data any, self DrmLeaseConnectorV1, name string) error
 
 	// # Description
 	//
@@ -254,7 +286,7 @@ type DrmLeaseConnectorV1Listener struct {
 	// a human-readable description for this connector, which may be presented
 	// to the user. The compositor may send this event multiple times over the
 	// lifetime of this object to reflect changes in the description.
-	Description func(data any, description string)
+	Description func(data any, self DrmLeaseConnectorV1, description string) error
 
 	// # Connector_id
 	//
@@ -262,14 +294,14 @@ type DrmLeaseConnectorV1Listener struct {
 	// indicate the DRM object ID which represents the underlying connector
 	// that is being offered. Note that the final lease may include additional
 	// object IDs, such as CRTCs and planes.
-	ConnectorId func(data any, connectorId uint32)
+	ConnectorId func(data any, self DrmLeaseConnectorV1, connectorId uint32) error
 
 	// # All properties have been sent
 	//
 	// This event is sent after all properties of a connector have been sent.
 	// This allows changes to the properties to be seen as atomic even if they
 	// happen via multiple events.
-	Done func(data any)
+	Done func(data any, self DrmLeaseConnectorV1) error
 
 	// # Lease offer withdrawn
 	//
@@ -280,7 +312,7 @@ type DrmLeaseConnectorV1Listener struct {
 	// encouraged to send this event when they lose access to connector, for
 	// example when the connector is hot-unplugged, when the connector gets
 	// leased to a client or when the compositor loses DRM master.
-	Withdrawn func(data any)
+	Withdrawn func(data any, self DrmLeaseConnectorV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -301,77 +333,115 @@ func (o *DrmLeaseConnectorV1) SetListener(listener DrmLeaseConnectorV1Listener, 
 }
 
 func dispatchDrmLeaseConnectorV1Name(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(DrmLeaseConnectorV1Listener).Name
-	if F == nil {
-		return fmt.Errorf("DrmLeaseConnectorV1.Name has nil callback")
-	}
-
 	name, err := M.ReadString(false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "name", name)
+	L, K := O.GetListener().(DrmLeaseConnectorV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "name", name)
+		return nil
 	}
-	F(O.GetData(), name)
-	return nil
+
+	F := L.Name
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "name", name)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), DrmLeaseConnectorV1(O), name)
+	}
+	return R
 }
 
 func dispatchDrmLeaseConnectorV1Description(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(DrmLeaseConnectorV1Listener).Description
-	if F == nil {
-		return fmt.Errorf("DrmLeaseConnectorV1.Description has nil callback")
-	}
-
 	description, err := M.ReadString(false)
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "description", description)
+	L, K := O.GetListener().(DrmLeaseConnectorV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "description", description)
+		return nil
 	}
-	F(O.GetData(), description)
-	return nil
+
+	F := L.Description
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "description", description)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), DrmLeaseConnectorV1(O), description)
+	}
+	return R
 }
 
 func dispatchDrmLeaseConnectorV1ConnectorId(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(DrmLeaseConnectorV1Listener).ConnectorId
-	if F == nil {
-		return fmt.Errorf("DrmLeaseConnectorV1.ConnectorId has nil callback")
-	}
-
 	connectorId, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "connector_id", connectorId)
+	L, K := O.GetListener().(DrmLeaseConnectorV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "connector_id", connectorId)
+		return nil
 	}
-	F(O.GetData(), connectorId)
-	return nil
+
+	F := L.ConnectorId
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "connector_id", connectorId)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), DrmLeaseConnectorV1(O), connectorId)
+	}
+	return R
 }
 
 func dispatchDrmLeaseConnectorV1Done(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(DrmLeaseConnectorV1Listener).Done
-	if F == nil {
-		return fmt.Errorf("DrmLeaseConnectorV1.Done has nil callback")
+
+	L, K := O.GetListener().(DrmLeaseConnectorV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "done")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Done
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "done")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), DrmLeaseConnectorV1(O))
+	}
+	return R
 }
 
 func dispatchDrmLeaseConnectorV1Withdrawn(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(DrmLeaseConnectorV1Listener).Withdrawn
-	if F == nil {
-		return fmt.Errorf("DrmLeaseConnectorV1.Withdrawn has nil callback")
+
+	L, K := O.GetListener().(DrmLeaseConnectorV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "withdrawn")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Withdrawn
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "withdrawn")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), DrmLeaseConnectorV1(O))
+	}
+	return R
 }
 
 // # Destroy connector
@@ -504,7 +574,7 @@ type DrmLeaseV1Listener struct {
 	//
 	// The compositor will send this event at most once during this objects
 	// lifetime.
-	LeaseFd func(data any, leasedFd int)
+	LeaseFd func(data any, self DrmLeaseV1, leasedFd int) error
 
 	// # Sent when the lease has been revoked
 	//
@@ -516,7 +586,7 @@ type DrmLeaseV1Listener struct {
 	// Compositors should revoke the lease when any of the leased resources
 	// become unavailable, namely when a hot-unplug occurs or when the
 	// compositor loses DRM master.
-	Finished func(data any)
+	Finished func(data any, self DrmLeaseV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -537,28 +607,44 @@ func (o *DrmLeaseV1) SetListener(listener DrmLeaseV1Listener, data any) {
 }
 
 func dispatchDrmLeaseV1LeaseFd(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(DrmLeaseV1Listener).LeaseFd
-	if F == nil {
-		return fmt.Errorf("DrmLeaseV1.LeaseFd has nil callback")
-	}
-
 	leasedFd := M.ReadFd()
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "lease_fd", leasedFd)
+	L, K := O.GetListener().(DrmLeaseV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "lease_fd", leasedFd)
+		return nil
 	}
-	F(O.GetData(), leasedFd)
-	return nil
+
+	F := L.LeaseFd
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "lease_fd", leasedFd)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), DrmLeaseV1(O), leasedFd)
+	}
+	return R
 }
 
 func dispatchDrmLeaseV1Finished(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(DrmLeaseV1Listener).Finished
-	if F == nil {
-		return fmt.Errorf("DrmLeaseV1.Finished has nil callback")
+
+	L, K := O.GetListener().(DrmLeaseV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "finished")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Finished
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "finished")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), DrmLeaseV1(O))
+	}
+	return R
 }
 
 // # Destroys the lease object

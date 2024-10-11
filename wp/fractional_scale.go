@@ -111,7 +111,7 @@ type FractionalScaleV1Listener struct {
 	// compositor suggests that the client should use.
 	//
 	// The sent scale is the numerator of a fraction with a denominator of 120.
-	PreferredScale func(data any, scale uint32)
+	PreferredScale func(data any, self FractionalScaleV1, scale uint32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -132,21 +132,27 @@ func (o *FractionalScaleV1) SetListener(listener FractionalScaleV1Listener, data
 }
 
 func dispatchFractionalScaleV1PreferredScale(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(FractionalScaleV1Listener).PreferredScale
-	if F == nil {
-		return fmt.Errorf("FractionalScaleV1.PreferredScale has nil callback")
-	}
-
 	scale, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "preferred_scale", scale)
+	L, K := O.GetListener().(FractionalScaleV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "preferred_scale", scale)
+		return nil
 	}
-	F(O.GetData(), scale)
-	return nil
+
+	F := L.PreferredScale
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "preferred_scale", scale)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), FractionalScaleV1(O), scale)
+	}
+	return R
 }
 
 // # Remove surface scale information for surface

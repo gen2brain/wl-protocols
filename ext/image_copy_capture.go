@@ -160,7 +160,7 @@ type ImageCopyCaptureSessionV1Listener struct {
 	// Provides the dimensions of the source image in buffer pixel coordinates.
 	//
 	// The client must attach buffers that match this size.
-	BufferSize func(data any, width uint32, height uint32)
+	BufferSize func(data any, self ImageCopyCaptureSessionV1, width uint32, height uint32) error
 
 	// # Shm buffer format
 	//
@@ -168,7 +168,7 @@ type ImageCopyCaptureSessionV1Listener struct {
 	//
 	// This event may be emitted multiple times, in which case the client may
 	// choose any given format.
-	ShmFormat func(data any, format wl.ShmFormat)
+	ShmFormat func(data any, self ImageCopyCaptureSessionV1, format wl.ShmFormat) error
 
 	// # Dma-buf device
 	//
@@ -179,7 +179,7 @@ type ImageCopyCaptureSessionV1Listener struct {
 	// render) is unspecified. Clients must not rely on the compositor sending
 	// a particular node type. Clients cannot check two devices for equality
 	// by comparing the dev_t value.
-	DmabufDevice func(data any, device []byte)
+	DmabufDevice func(data any, self ImageCopyCaptureSessionV1, device []byte) error
 
 	// # Dma-buf format
 	//
@@ -190,7 +190,7 @@ type ImageCopyCaptureSessionV1Listener struct {
 	//
 	// This event may be emitted multiple times, in which case the client may
 	// choose any given format.
-	DmabufFormat func(data any, format uint32, modifiers []byte)
+	DmabufFormat func(data any, self ImageCopyCaptureSessionV1, format uint32, modifiers []byte) error
 
 	// # All constraints have been sent
 	//
@@ -200,7 +200,7 @@ type ImageCopyCaptureSessionV1Listener struct {
 	// The compositor must always end a batch of buffer constraint events with
 	// this event, regardless of whether it sends the initial constraints or
 	// an update.
-	Done func(data any)
+	Done func(data any, self ImageCopyCaptureSessionV1) error
 
 	// # Session is no longer available
 	//
@@ -210,7 +210,7 @@ type ImageCopyCaptureSessionV1Listener struct {
 	// capture, or if an unrecoverable runtime error has occurred.
 	//
 	// The client should destroy the session after receiving this event.
-	Stopped func(data any)
+	Stopped func(data any, self ImageCopyCaptureSessionV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -252,11 +252,6 @@ func (v ImageCopyCaptureSessionV1Error) String() string {
 }
 
 func dispatchImageCopyCaptureSessionV1BufferSize(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImageCopyCaptureSessionV1Listener).BufferSize
-	if F == nil {
-		return fmt.Errorf("ImageCopyCaptureSessionV1.BufferSize has nil callback")
-	}
-
 	width, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -266,55 +261,73 @@ func dispatchImageCopyCaptureSessionV1BufferSize(O wl.Object, M wl.Message) erro
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "buffer_size", width, height)
+	L, K := O.GetListener().(ImageCopyCaptureSessionV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "buffer_size", width, height)
+		return nil
 	}
-	F(O.GetData(), width, height)
-	return nil
+
+	F := L.BufferSize
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "buffer_size", width, height)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImageCopyCaptureSessionV1(O), width, height)
+	}
+	return R
 }
 
 func dispatchImageCopyCaptureSessionV1ShmFormat(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImageCopyCaptureSessionV1Listener).ShmFormat
-	if F == nil {
-		return fmt.Errorf("ImageCopyCaptureSessionV1.ShmFormat has nil callback")
-	}
-
 	format, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "shm_format", uint32(format))
+	L, K := O.GetListener().(ImageCopyCaptureSessionV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "shm_format", uint32(format))
+		return nil
 	}
-	F(O.GetData(), wl.ShmFormat(format))
-	return nil
+
+	F := L.ShmFormat
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "shm_format", uint32(format))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImageCopyCaptureSessionV1(O), wl.ShmFormat(format))
+	}
+	return R
 }
 
 func dispatchImageCopyCaptureSessionV1DmabufDevice(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImageCopyCaptureSessionV1Listener).DmabufDevice
-	if F == nil {
-		return fmt.Errorf("ImageCopyCaptureSessionV1.DmabufDevice has nil callback")
-	}
-
 	device, err := M.ReadArray()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "dmabuf_device", device)
+	L, K := O.GetListener().(ImageCopyCaptureSessionV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "dmabuf_device", device)
+		return nil
 	}
-	F(O.GetData(), device)
-	return nil
+
+	F := L.DmabufDevice
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "dmabuf_device", device)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImageCopyCaptureSessionV1(O), device)
+	}
+	return R
 }
 
 func dispatchImageCopyCaptureSessionV1DmabufFormat(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImageCopyCaptureSessionV1Listener).DmabufFormat
-	if F == nil {
-		return fmt.Errorf("ImageCopyCaptureSessionV1.DmabufFormat has nil callback")
-	}
-
 	format, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -324,31 +337,62 @@ func dispatchImageCopyCaptureSessionV1DmabufFormat(O wl.Object, M wl.Message) er
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "dmabuf_format", format, modifiers)
+	L, K := O.GetListener().(ImageCopyCaptureSessionV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "dmabuf_format", format, modifiers)
+		return nil
 	}
-	F(O.GetData(), format, modifiers)
-	return nil
+
+	F := L.DmabufFormat
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "dmabuf_format", format, modifiers)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImageCopyCaptureSessionV1(O), format, modifiers)
+	}
+	return R
 }
 
 func dispatchImageCopyCaptureSessionV1Done(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImageCopyCaptureSessionV1Listener).Done
-	if F == nil {
-		return fmt.Errorf("ImageCopyCaptureSessionV1.Done has nil callback")
+
+	L, K := O.GetListener().(ImageCopyCaptureSessionV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "done")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Done
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "done")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImageCopyCaptureSessionV1(O))
+	}
+	return R
 }
 
 func dispatchImageCopyCaptureSessionV1Stopped(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImageCopyCaptureSessionV1Listener).Stopped
-	if F == nil {
-		return fmt.Errorf("ImageCopyCaptureSessionV1.Stopped has nil callback")
+
+	L, K := O.GetListener().(ImageCopyCaptureSessionV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "stopped")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Stopped
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "stopped")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImageCopyCaptureSessionV1(O))
+	}
+	return R
 }
 
 // # Create a frame
@@ -409,7 +453,7 @@ type ImageCopyCaptureFrameV1Listener struct {
 	//
 	// This event is sent before the ready event and holds the transform that
 	// the compositor has applied to the buffer contents.
-	Transform func(data any, transform wl.OutputTransform)
+	Transform func(data any, self ImageCopyCaptureFrameV1, transform wl.OutputTransform) error
 
 	// # Buffer damaged region
 	//
@@ -421,7 +465,7 @@ type ImageCopyCaptureFrameV1Listener struct {
 	// have changed since the last ready event.
 	//
 	// These coordinates originate in the upper left corner of the buffer.
-	Damage func(data any, x int32, y int32, width int32, height int32)
+	Damage func(data any, self ImageCopyCaptureFrameV1, x int32, y int32, width int32, height int32) error
 
 	// # Presentation time of the frame
 	//
@@ -434,7 +478,7 @@ type ImageCopyCaptureFrameV1Listener struct {
 	// tv_sec which is a 64-bit value combined from tv_sec_hi and tv_sec_lo,
 	// and the additional fractional part in tv_nsec as nanoseconds. Hence,
 	// for valid timestamps tv_nsec must be in [0, 999999999].
-	PresentationTime func(data any, tvSecHi uint32, tvSecLo uint32, tvNsec uint32)
+	PresentationTime func(data any, self ImageCopyCaptureFrameV1, tvSecHi uint32, tvSecLo uint32, tvNsec uint32) error
 
 	// # Frame is available for reading
 	//
@@ -444,14 +488,14 @@ type ImageCopyCaptureFrameV1Listener struct {
 	// The buffer may be re-used by the client after this event.
 	//
 	// After receiving this event, the client must destroy the object.
-	Ready func(data any)
+	Ready func(data any, self ImageCopyCaptureFrameV1) error
 
 	// # Capture failed
 	//
 	// This event indicates that the attempted frame copy has failed.
 	//
 	// After receiving this event, the client must destroy the object.
-	Failed func(data any, reason ImageCopyCaptureFrameV1FailureReason)
+	Failed func(data any, self ImageCopyCaptureFrameV1, reason ImageCopyCaptureFrameV1FailureReason) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -524,29 +568,30 @@ func (v ImageCopyCaptureFrameV1FailureReason) String() string {
 }
 
 func dispatchImageCopyCaptureFrameV1Transform(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImageCopyCaptureFrameV1Listener).Transform
-	if F == nil {
-		return fmt.Errorf("ImageCopyCaptureFrameV1.Transform has nil callback")
-	}
-
 	transform, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "transform", uint32(transform))
+	L, K := O.GetListener().(ImageCopyCaptureFrameV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "transform", uint32(transform))
+		return nil
 	}
-	F(O.GetData(), wl.OutputTransform(transform))
-	return nil
+
+	F := L.Transform
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "transform", uint32(transform))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImageCopyCaptureFrameV1(O), wl.OutputTransform(transform))
+	}
+	return R
 }
 
 func dispatchImageCopyCaptureFrameV1Damage(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImageCopyCaptureFrameV1Listener).Damage
-	if F == nil {
-		return fmt.Errorf("ImageCopyCaptureFrameV1.Damage has nil callback")
-	}
-
 	x, err := M.ReadInt()
 	if err != nil {
 		return err
@@ -564,19 +609,25 @@ func dispatchImageCopyCaptureFrameV1Damage(O wl.Object, M wl.Message) error {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "damage", x, y, width, height)
+	L, K := O.GetListener().(ImageCopyCaptureFrameV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "damage", x, y, width, height)
+		return nil
 	}
-	F(O.GetData(), x, y, width, height)
-	return nil
+
+	F := L.Damage
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "damage", x, y, width, height)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImageCopyCaptureFrameV1(O), x, y, width, height)
+	}
+	return R
 }
 
 func dispatchImageCopyCaptureFrameV1PresentationTime(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImageCopyCaptureFrameV1Listener).PresentationTime
-	if F == nil {
-		return fmt.Errorf("ImageCopyCaptureFrameV1.PresentationTime has nil callback")
-	}
-
 	tvSecHi, err := M.ReadUint()
 	if err != nil {
 		return err
@@ -590,39 +641,66 @@ func dispatchImageCopyCaptureFrameV1PresentationTime(O wl.Object, M wl.Message) 
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "presentation_time", tvSecHi, tvSecLo, tvNsec)
+	L, K := O.GetListener().(ImageCopyCaptureFrameV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "presentation_time", tvSecHi, tvSecLo, tvNsec)
+		return nil
 	}
-	F(O.GetData(), tvSecHi, tvSecLo, tvNsec)
-	return nil
+
+	F := L.PresentationTime
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "presentation_time", tvSecHi, tvSecLo, tvNsec)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImageCopyCaptureFrameV1(O), tvSecHi, tvSecLo, tvNsec)
+	}
+	return R
 }
 
 func dispatchImageCopyCaptureFrameV1Ready(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImageCopyCaptureFrameV1Listener).Ready
-	if F == nil {
-		return fmt.Errorf("ImageCopyCaptureFrameV1.Ready has nil callback")
+
+	L, K := O.GetListener().(ImageCopyCaptureFrameV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "ready")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Ready
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "ready")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImageCopyCaptureFrameV1(O))
+	}
+	return R
 }
 
 func dispatchImageCopyCaptureFrameV1Failed(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImageCopyCaptureFrameV1Listener).Failed
-	if F == nil {
-		return fmt.Errorf("ImageCopyCaptureFrameV1.Failed has nil callback")
-	}
-
 	reason, err := M.ReadUint()
 	if err != nil {
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "failed", uint32(reason))
+	L, K := O.GetListener().(ImageCopyCaptureFrameV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "failed", uint32(reason))
+		return nil
 	}
-	F(O.GetData(), ImageCopyCaptureFrameV1FailureReason(reason))
-	return nil
+
+	F := L.Failed
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "failed", uint32(reason))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImageCopyCaptureFrameV1(O), ImageCopyCaptureFrameV1FailureReason(reason))
+	}
+	return R
 }
 
 // # Destroy this object
@@ -739,14 +817,14 @@ type ImageCopyCaptureCursorSessionV1Listener struct {
 	// The cursor enters the captured area when the cursor image intersects
 	// with the captured area. Note, this is different from e.g.
 	// wl_pointer.enter.
-	Enter func(data any)
+	Enter func(data any, self ImageCopyCaptureCursorSessionV1) error
 
 	// # Cursor left captured area
 	//
 	// Sent when a cursor leaves the captured area. No "position" or "hotspot"
 	// event is generated for the cursor until the cursor enters the captured
 	// area again.
-	Leave func(data any)
+	Leave func(data any, self ImageCopyCaptureCursorSessionV1) error
 
 	// # Position changed
 	//
@@ -757,7 +835,7 @@ type ImageCopyCaptureCursorSessionV1Listener struct {
 	// relative to the main buffer's top left corner in transformed buffer
 	// pixel coordinates. The coordinates may be negative or greater than the
 	// main buffer size.
-	Position func(data any, x int32, y int32)
+	Position func(data any, self ImageCopyCaptureCursorSessionV1, x int32, y int32) error
 
 	// # Hotspot changed
 	//
@@ -771,7 +849,7 @@ type ImageCopyCaptureCursorSessionV1Listener struct {
 	// effective when the next ext_image_copy_capture_frame_v1.ready event is received.
 	//
 	// Compositors may delay this event until the client captures a new frame.
-	Hotspot func(data any, x int32, y int32)
+	Hotspot func(data any, self ImageCopyCaptureCursorSessionV1, x int32, y int32) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -813,31 +891,46 @@ func (v ImageCopyCaptureCursorSessionV1Error) String() string {
 }
 
 func dispatchImageCopyCaptureCursorSessionV1Enter(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImageCopyCaptureCursorSessionV1Listener).Enter
-	if F == nil {
-		return fmt.Errorf("ImageCopyCaptureCursorSessionV1.Enter has nil callback")
+
+	L, K := O.GetListener().(ImageCopyCaptureCursorSessionV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "enter")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Enter
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "enter")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImageCopyCaptureCursorSessionV1(O))
+	}
+	return R
 }
 
 func dispatchImageCopyCaptureCursorSessionV1Leave(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImageCopyCaptureCursorSessionV1Listener).Leave
-	if F == nil {
-		return fmt.Errorf("ImageCopyCaptureCursorSessionV1.Leave has nil callback")
+
+	L, K := O.GetListener().(ImageCopyCaptureCursorSessionV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "leave")
+		return nil
 	}
 
-	F(O.GetData())
-	return nil
+	F := L.Leave
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "leave")
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImageCopyCaptureCursorSessionV1(O))
+	}
+	return R
 }
 
 func dispatchImageCopyCaptureCursorSessionV1Position(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImageCopyCaptureCursorSessionV1Listener).Position
-	if F == nil {
-		return fmt.Errorf("ImageCopyCaptureCursorSessionV1.Position has nil callback")
-	}
-
 	x, err := M.ReadInt()
 	if err != nil {
 		return err
@@ -847,19 +940,25 @@ func dispatchImageCopyCaptureCursorSessionV1Position(O wl.Object, M wl.Message) 
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "position", x, y)
+	L, K := O.GetListener().(ImageCopyCaptureCursorSessionV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "position", x, y)
+		return nil
 	}
-	F(O.GetData(), x, y)
-	return nil
+
+	F := L.Position
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "position", x, y)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImageCopyCaptureCursorSessionV1(O), x, y)
+	}
+	return R
 }
 
 func dispatchImageCopyCaptureCursorSessionV1Hotspot(O wl.Object, M wl.Message) error {
-	F := O.GetListener().(ImageCopyCaptureCursorSessionV1Listener).Hotspot
-	if F == nil {
-		return fmt.Errorf("ImageCopyCaptureCursorSessionV1.Hotspot has nil callback")
-	}
-
 	x, err := M.ReadInt()
 	if err != nil {
 		return err
@@ -869,11 +968,22 @@ func dispatchImageCopyCaptureCursorSessionV1Hotspot(O wl.Object, M wl.Message) e
 		return err
 	}
 
-	if O.Debug() {
-		M.DebugEvent(O.GetDisplay(), "hotspot", x, y)
+	L, K := O.GetListener().(ImageCopyCaptureCursorSessionV1Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "hotspot", x, y)
+		return nil
 	}
-	F(O.GetData(), x, y)
-	return nil
+
+	F := L.Hotspot
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "hotspot", x, y)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), ImageCopyCaptureCursorSessionV1(O), x, y)
+	}
+	return R
 }
 
 // # Delete this object
