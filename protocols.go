@@ -8,6 +8,7 @@ import _ "codeberg.org/tesselslate/wl"
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace wp -out wp/viewporter.go internal/stable/viewporter/viewporter.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace xdg -out xdg/shell.go internal/stable/xdg-shell/xdg-shell.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace wp -out wp/alpha_modifier.go internal/staging/alpha-modifier/alpha-modifier-v1.xml
+//go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace wp -out wp/commit_timing.go internal/staging/commit-timing/commit-timing-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace wp -out wp/content_type.go internal/staging/content-type/content-type-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace wp -out wp/cursor_shape.go internal/staging/cursor-shape/cursor-shape-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace wp -out wp/drm_lease.go internal/staging/drm-lease/drm-lease-v1.xml
@@ -17,6 +18,7 @@ import _ "codeberg.org/tesselslate/wl"
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace ext -out ext/image_copy_capture.go internal/staging/ext-image-copy-capture/ext-image-copy-capture-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace ext -out ext/session_lock.go internal/staging/ext-session-lock/ext-session-lock-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace ext -out ext/transient_seat.go internal/staging/ext-transient-seat/ext-transient-seat-v1.xml
+//go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace wp -out wp/fifo.go internal/staging/fifo/fifo-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace wp -out wp/fractional_scale.go internal/staging/fractional-scale/fractional-scale-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace wp -out wp/linux_drm_syncobj.go internal/staging/linux-drm-syncobj/linux-drm-syncobj-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace wp -out wp/security_context.go internal/staging/security-context/security-context-v1.xml
@@ -24,6 +26,7 @@ import _ "codeberg.org/tesselslate/wl"
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace wp -out wp/tearing_control.go internal/staging/tearing-control/tearing-control-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace xdg -out xdg/activation.go internal/staging/xdg-activation/xdg-activation-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace xdg -out xdg/dialog.go internal/staging/xdg-dialog/xdg-dialog-v1.xml
+//go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace xdg -out xdg/system_bell.go internal/staging/xdg-system-bell/xdg-system-bell-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace xdg -out xdg/toplevel_drag.go internal/staging/xdg-toplevel-drag/xdg-toplevel-drag-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace xdg -out xdg/toplevel_icon.go internal/staging/xdg-toplevel-icon/xdg-toplevel-icon-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace zwp -out zwp/fullscreen_shell_v1.go internal/unstable/fullscreen-shell/fullscreen-shell-unstable-v1.xml
