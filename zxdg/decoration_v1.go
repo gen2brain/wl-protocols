@@ -151,11 +151,12 @@ const (
 	ToplevelDecorationV1ErrorUnconfiguredBuffer ToplevelDecorationV1Error = 0 // xdg_toplevel has a buffer attached before configure
 	ToplevelDecorationV1ErrorAlreadyConstructed ToplevelDecorationV1Error = 1 // xdg_toplevel already has a decoration object
 	ToplevelDecorationV1ErrorOrphaned           ToplevelDecorationV1Error = 2 // xdg_toplevel destroyed before the decoration object
+	ToplevelDecorationV1ErrorInvalidMode        ToplevelDecorationV1Error = 3 // Invalid mode
 )
 
-const strToplevelDecorationV1Error = "unconfigured_bufferalready_constructedorphaned"
+const strToplevelDecorationV1Error = "unconfigured_bufferalready_constructedorphanedinvalid_mode"
 
-var idxToplevelDecorationV1Error = [...]uint8{0, 19, 38, 46}
+var idxToplevelDecorationV1Error = [...]uint8{0, 19, 38, 46, 58}
 
 func (v ToplevelDecorationV1Error) String() string {
 	if v < 0 || v >= ToplevelDecorationV1Error(len(idxToplevelDecorationV1Error)-1) {
@@ -245,6 +246,9 @@ func (S *ToplevelDecorationV1) Destroy() {
 // Such clients are responsible for preventing configure loops and must
 // make sure not to send multiple successive set_mode requests with the
 // same decoration mode.
+//
+// If an invalid mode is supplied by the client, the invalid_mode protocol
+// error is raised by the compositor.
 func (S *ToplevelDecorationV1) SetMode(mode ToplevelDecorationV1Mode) {
 	O := (*wl.Object)(S)
 	M := wl.NewMessage(0)

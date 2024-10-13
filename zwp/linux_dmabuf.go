@@ -109,6 +109,8 @@ type LinuxDmabufV1Listener struct {
 	// Starting version 4, the format event is deprecated and must not be
 	// sent by compositors. Instead, use get_default_feedback or
 	// get_surface_feedback.
+	//
+	// Deprecated: This item was deprecated in version 4.
 	Format func(data any, self LinuxDmabufV1, format uint32) error
 
 	// # Supported buffer format modifier
@@ -136,6 +138,8 @@ type LinuxDmabufV1Listener struct {
 	// Starting version 4, the modifier event is deprecated and must not be
 	// sent by compositors. Instead, use get_default_feedback or
 	// get_surface_feedback.
+	//
+	// Deprecated: This item was deprecated in version 4.
 	Modifier func(data any, self LinuxDmabufV1, format uint32, modifierHi uint32, modifierLo uint32) error
 
 	// Unexported. Forbids unkeyed struct initialization.

@@ -140,6 +140,8 @@ type OutputV1Listener struct {
 	// For objects version 3 onwards, this event is deprecated. Compositors
 	// are not required to send it anymore and must send wl_output.done
 	// instead.
+	//
+	// Deprecated: This item was deprecated in version 3.
 	Done func(data any, self OutputV1) error
 
 	// # Name of this output

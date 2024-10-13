@@ -312,6 +312,10 @@ type DrmLeaseConnectorV1Listener struct {
 	// encouraged to send this event when they lose access to connector, for
 	// example when the connector is hot-unplugged, when the connector gets
 	// leased to a client or when the compositor loses DRM master.
+	//
+	// If a client holds a lease for the connector, the status of the lease
+	// remains the same. The client should destroy the object after receiving
+	// this event.
 	Withdrawn func(data any, self DrmLeaseConnectorV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
@@ -585,7 +589,9 @@ type DrmLeaseV1Listener struct {
 	// no further events for this object after sending the finish event.
 	// Compositors should revoke the lease when any of the leased resources
 	// become unavailable, namely when a hot-unplug occurs or when the
-	// compositor loses DRM master.
+	// compositor loses DRM master. Compositors may advertise the connector
+	// for leasing again, if the resource is available, by sending the
+	// connector event through the wp_drm_lease_device_v1 interface.
 	Finished func(data any, self DrmLeaseV1) error
 
 	// Unexported. Forbids unkeyed struct initialization.
@@ -652,6 +658,10 @@ func dispatchDrmLeaseV1Finished(O wl.Object, M wl.Message) error {
 // The client should send this to indicate that it no longer wishes to use
 // this lease. The compositor should use drmModeRevokeLease on the
 // appropriate file descriptor, if necessary.
+//
+// Upon destruction, the compositor should advertise the connector for
+// leasing again by sending the connector event through the
+// wp_drm_lease_device_v1 interface.
 func (S *DrmLeaseV1) Destroy() {
 	O := (*wl.Object)(S)
 	M := wl.NewMessage(0)

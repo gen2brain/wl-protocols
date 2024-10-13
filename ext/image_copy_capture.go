@@ -143,7 +143,7 @@ func (S *ImageCopyCaptureManagerV1) Destroy() {
 // formats are supported for reading from the session. The compositor may
 // re-send buffer constraint events whenever they change.
 //
-// The advertise buffer constraints, the compositor must send in no
+// To advertise buffer constraints, the compositor must send in no
 // particular order: zero or more shm_format and dmabuf_format events, zero
 // or one dmabuf_device event, and exactly one buffer_size event. Then the
 // compositor must send a done event.
@@ -705,7 +705,7 @@ func dispatchImageCopyCaptureFrameV1Failed(O wl.Object, M wl.Message) error {
 
 // # Destroy this object
 //
-// Destroys the session. This request can be sent at any time by the
+// Destroys the frame. This request can be sent at any time by the
 // client.
 func (S *ImageCopyCaptureFrameV1) Destroy() {
 	O := (*wl.Object)(S)

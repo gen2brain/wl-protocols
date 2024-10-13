@@ -65,6 +65,9 @@ func (S *CursorShapeManagerV1) Destroy() {
 // # Manage the cursor shape of a pointer device
 //
 // Obtain a wp_cursor_shape_device_v1 for a wl_pointer object.
+//
+// When the pointer capability is removed from the wl_seat, the
+// wp_cursor_shape_device_v1 object becomes inert.
 func (S *CursorShapeManagerV1) GetPointer(pointer wl.Pointer) CursorShapeDeviceV1 {
 	O := (*wl.Object)(S)
 	M := wl.NewMessage(0)
@@ -82,6 +85,9 @@ func (S *CursorShapeManagerV1) GetPointer(pointer wl.Pointer) CursorShapeDeviceV
 // # Manage the cursor shape of a tablet tool device
 //
 // Obtain a wp_cursor_shape_device_v1 for a zwp_tablet_tool_v2 object.
+//
+// When the zwp_tablet_tool_v2 is removed, the wp_cursor_shape_device_v1
+// object becomes inert.
 func (S *CursorShapeManagerV1) GetTabletToolV2(tabletTool zwp.TabletToolV2) CursorShapeDeviceV1 {
 	O := (*wl.Object)(S)
 	M := wl.NewMessage(0)

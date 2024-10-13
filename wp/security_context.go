@@ -104,7 +104,7 @@ func (S *SecurityContextManagerV1) Destroy() {
 // sent by the client. In other words, the client must call bind(2) and
 // listen(2) before sending the FD.
 //
-// close_fd is a FD closed by the client when the compositor should stop
+// close_fd is a FD that will signal hangup when the compositor should stop
 // accepting new connections on listen_fd.
 //
 // The compositor must continue to accept connections on listen_fd when
