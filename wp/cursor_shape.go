@@ -125,6 +125,14 @@ func errorStrCursorShapeDeviceV1(code uint32) string {
 //
 // The names are taken from the CSS W3C specification:
 // https://w3c.github.io/csswg-drafts/css-ui/#cursor
+// with a few additions.
+//
+// Note that there are some groups of cursor shapes that are related:
+// The first group is drag-and-drop cursors which are used to indicate
+// the selected action during dnd operations. The second group is resize
+// cursors which are used to indicate resizing and moving possibilities
+// on window borders. It is recommended that the shapes in these groups
+// should use visually compatible images and metaphors.
 type CursorShapeDeviceV1Shape int32
 
 const (
@@ -162,11 +170,13 @@ const (
 	CursorShapeDeviceV1ShapeAllScroll    CursorShapeDeviceV1Shape = 32 // Something can be scrolled in any direction
 	CursorShapeDeviceV1ShapeZoomIn       CursorShapeDeviceV1Shape = 33 // Something can be zoomed in
 	CursorShapeDeviceV1ShapeZoomOut      CursorShapeDeviceV1Shape = 34 // Something can be zoomed out
+	CursorShapeDeviceV1ShapeDndAsk       CursorShapeDeviceV1Shape = 35 // Drag-and-drop: the user will select which action will be carried out (non-css value)
+	CursorShapeDeviceV1ShapeAllResize    CursorShapeDeviceV1Shape = 36 // Resizing: something can be moved or resized in any direction (non-css value)
 )
 
-const strCursorShapeDeviceV1Shape = "defaultcontext_menuhelppointerprogresswaitcellcrosshairtextvertical_textaliascopymoveno_dropnot_allowedgrabgrabbinge_resizen_resizene_resizenw_resizes_resizese_resizesw_resizew_resizeew_resizens_resizenesw_resizenwse_resizecol_resizerow_resizeall_scrollzoom_inzoom_out"
+const strCursorShapeDeviceV1Shape = "defaultcontext_menuhelppointerprogresswaitcellcrosshairtextvertical_textaliascopymoveno_dropnot_allowedgrabgrabbinge_resizen_resizene_resizenw_resizes_resizese_resizesw_resizew_resizeew_resizens_resizenesw_resizenwse_resizecol_resizerow_resizeall_scrollzoom_inzoom_outdnd_askall_resize"
 
-var mapCursorShapeDeviceV1Shape = map[CursorShapeDeviceV1Shape]string{1: strCursorShapeDeviceV1Shape[0:7], 10: strCursorShapeDeviceV1Shape[59:72], 11: strCursorShapeDeviceV1Shape[72:77], 12: strCursorShapeDeviceV1Shape[77:81], 13: strCursorShapeDeviceV1Shape[81:85], 14: strCursorShapeDeviceV1Shape[85:92], 15: strCursorShapeDeviceV1Shape[92:103], 16: strCursorShapeDeviceV1Shape[103:107], 17: strCursorShapeDeviceV1Shape[107:115], 18: strCursorShapeDeviceV1Shape[115:123], 19: strCursorShapeDeviceV1Shape[123:131], 2: strCursorShapeDeviceV1Shape[7:19], 20: strCursorShapeDeviceV1Shape[131:140], 21: strCursorShapeDeviceV1Shape[140:149], 22: strCursorShapeDeviceV1Shape[149:157], 23: strCursorShapeDeviceV1Shape[157:166], 24: strCursorShapeDeviceV1Shape[166:175], 25: strCursorShapeDeviceV1Shape[175:183], 26: strCursorShapeDeviceV1Shape[183:192], 27: strCursorShapeDeviceV1Shape[192:201], 28: strCursorShapeDeviceV1Shape[201:212], 29: strCursorShapeDeviceV1Shape[212:223], 3: strCursorShapeDeviceV1Shape[19:23], 30: strCursorShapeDeviceV1Shape[223:233], 31: strCursorShapeDeviceV1Shape[233:243], 32: strCursorShapeDeviceV1Shape[243:253], 33: strCursorShapeDeviceV1Shape[253:260], 34: strCursorShapeDeviceV1Shape[260:268], 4: strCursorShapeDeviceV1Shape[23:30], 5: strCursorShapeDeviceV1Shape[30:38], 6: strCursorShapeDeviceV1Shape[38:42], 7: strCursorShapeDeviceV1Shape[42:46], 8: strCursorShapeDeviceV1Shape[46:55], 9: strCursorShapeDeviceV1Shape[55:59]}
+var mapCursorShapeDeviceV1Shape = map[CursorShapeDeviceV1Shape]string{1: strCursorShapeDeviceV1Shape[0:7], 10: strCursorShapeDeviceV1Shape[59:72], 11: strCursorShapeDeviceV1Shape[72:77], 12: strCursorShapeDeviceV1Shape[77:81], 13: strCursorShapeDeviceV1Shape[81:85], 14: strCursorShapeDeviceV1Shape[85:92], 15: strCursorShapeDeviceV1Shape[92:103], 16: strCursorShapeDeviceV1Shape[103:107], 17: strCursorShapeDeviceV1Shape[107:115], 18: strCursorShapeDeviceV1Shape[115:123], 19: strCursorShapeDeviceV1Shape[123:131], 2: strCursorShapeDeviceV1Shape[7:19], 20: strCursorShapeDeviceV1Shape[131:140], 21: strCursorShapeDeviceV1Shape[140:149], 22: strCursorShapeDeviceV1Shape[149:157], 23: strCursorShapeDeviceV1Shape[157:166], 24: strCursorShapeDeviceV1Shape[166:175], 25: strCursorShapeDeviceV1Shape[175:183], 26: strCursorShapeDeviceV1Shape[183:192], 27: strCursorShapeDeviceV1Shape[192:201], 28: strCursorShapeDeviceV1Shape[201:212], 29: strCursorShapeDeviceV1Shape[212:223], 3: strCursorShapeDeviceV1Shape[19:23], 30: strCursorShapeDeviceV1Shape[223:233], 31: strCursorShapeDeviceV1Shape[233:243], 32: strCursorShapeDeviceV1Shape[243:253], 33: strCursorShapeDeviceV1Shape[253:260], 34: strCursorShapeDeviceV1Shape[260:268], 35: strCursorShapeDeviceV1Shape[268:275], 36: strCursorShapeDeviceV1Shape[275:285], 4: strCursorShapeDeviceV1Shape[23:30], 5: strCursorShapeDeviceV1Shape[30:38], 6: strCursorShapeDeviceV1Shape[38:42], 7: strCursorShapeDeviceV1Shape[42:46], 8: strCursorShapeDeviceV1Shape[46:55], 9: strCursorShapeDeviceV1Shape[55:59]}
 
 func (v CursorShapeDeviceV1Shape) String() string {
 	if str, ok := mapCursorShapeDeviceV1Shape[v]; ok {

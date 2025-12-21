@@ -826,7 +826,10 @@ func (S *Surface) GetPopup(parent Surface, positioner Positioner) Popup {
 // The window geometry of a surface is its "visible bounds" from the
 // user's perspective. Client-side decorations often have invisible
 // portions like drop-shadows which should be ignored for the
-// purposes of aligning, placing and constraining windows.
+// purposes of aligning, placing and constraining windows. Note that
+// in some situations, compositors may clip rendering to the window
+// geometry, so the client should avoid putting functional elements
+// outside of it.
 //
 // The window geometry is double-buffered state, see wl_surface.commit.
 //
@@ -1174,11 +1177,39 @@ const (
 	// example because its content is occluded by another window, or its
 	// outputs are switched off due to screen locking.
 	ToplevelStateSuspended ToplevelState = 9
+	// # The surface’s left edge is constrained
+	//
+	// The left edge of the window is currently constrained, meaning it
+	// shouldn't attempt to resize from that edge. It can for example mean
+	// it's tiled next to a monitor edge on the constrained side of the
+	// window.
+	ToplevelStateConstrainedLeft ToplevelState = 10
+	// # The surface’s right edge is constrained
+	//
+	// The right edge of the window is currently constrained, meaning it
+	// shouldn't attempt to resize from that edge. It can for example mean
+	// it's tiled next to a monitor edge on the constrained side of the
+	// window.
+	ToplevelStateConstrainedRight ToplevelState = 11
+	// # The surface’s top edge is constrained
+	//
+	// The top edge of the window is currently constrained, meaning it
+	// shouldn't attempt to resize from that edge. It can for example mean
+	// it's tiled next to a monitor edge on the constrained side of the
+	// window.
+	ToplevelStateConstrainedTop ToplevelState = 12
+	// # The surface’s bottom edge is constrained
+	//
+	// The bottom edge of the window is currently constrained, meaning it
+	// shouldn't attempt to resize from that edge. It can for example mean
+	// it's tiled next to a monitor edge on the constrained side of the
+	// window.
+	ToplevelStateConstrainedBottom ToplevelState = 13
 )
 
-const strToplevelState = "maximizedfullscreenresizingactivatedtiled_lefttiled_righttiled_toptiled_bottomsuspended"
+const strToplevelState = "maximizedfullscreenresizingactivatedtiled_lefttiled_righttiled_toptiled_bottomsuspendedconstrained_leftconstrained_rightconstrained_topconstrained_bottom"
 
-var mapToplevelState = map[ToplevelState]string{1: strToplevelState[0:9], 2: strToplevelState[9:19], 3: strToplevelState[19:27], 4: strToplevelState[27:36], 5: strToplevelState[36:46], 6: strToplevelState[46:57], 7: strToplevelState[57:66], 8: strToplevelState[66:78], 9: strToplevelState[78:87]}
+var mapToplevelState = map[ToplevelState]string{1: strToplevelState[0:9], 10: strToplevelState[87:103], 11: strToplevelState[103:120], 12: strToplevelState[120:135], 13: strToplevelState[135:153], 2: strToplevelState[9:19], 3: strToplevelState[19:27], 4: strToplevelState[27:36], 5: strToplevelState[36:46], 6: strToplevelState[46:57], 7: strToplevelState[57:66], 8: strToplevelState[66:78], 9: strToplevelState[78:87]}
 
 func (v ToplevelState) String() string {
 	if str, ok := mapToplevelState[v]; ok {

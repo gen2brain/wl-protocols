@@ -1,5 +1,5 @@
 // Copyright 2014 © Stephen "Lyude" Chandler Paul
-// Copyright 2015-2016 © Red Hat, Inc.
+// Copyright 2015-2024 © Red Hat, Inc.
 //
 // Permission is hereby granted, free of charge, to any person
 // obtaining a copy of this software and associated documentation files
@@ -34,7 +34,7 @@ import (
 //
 // An object that provides access to the graphics tablets available on this
 // system. All tablets are associated with a seat, to get access to the
-// actual tablets, use wp_tablet_manager.get_tablet_seat.
+// actual tablets, use zwp_tablet_manager_v2.get_tablet_seat.
 type TabletManagerV2 wl.Object
 
 // Note: Do not modify this variable.
@@ -47,7 +47,7 @@ var TabletManagerV2Interface = wl.Interface{
 
 // # Get the tablet seat
 //
-// Get the wp_tablet_seat object for the given seat. This object
+// Get the zwp_tablet_seat_v2 object for the given seat. This object
 // provides access to all graphics tablets in this seat.
 func (S *TabletManagerV2) GetTabletSeat(seat wl.Seat) TabletSeatV2 {
 	O := (*wl.Object)(S)
@@ -65,7 +65,7 @@ func (S *TabletManagerV2) GetTabletSeat(seat wl.Seat) TabletSeatV2 {
 
 // # Release the memory for the tablet manager object
 //
-// Destroy the wp_tablet_manager object. Objects created from this
+// Destroy the zwp_tablet_manager_v2 object. Objects created from this
 // object are unaffected and should be destroyed separately.
 func (S *TabletManagerV2) Destroy() {
 	O := (*wl.Object)(S)
@@ -83,7 +83,7 @@ func (S *TabletManagerV2) Destroy() {
 //
 // An object that provides access to the graphics tablets available on this
 // seat. After binding to this interface, the compositor sends a set of
-// wp_tablet_seat.tablet_added and wp_tablet_seat.tool_added events.
+// zwp_tablet_seat_v2.tablet_added and zwp_tablet_seat_v2.tool_added events.
 type TabletSeatV2 wl.Object
 
 type TabletSeatV2Listener struct {
@@ -92,7 +92,7 @@ type TabletSeatV2Listener struct {
 	// This event is sent whenever a new tablet becomes available on this
 	// seat. This event only provides the object id of the tablet, any
 	// static information about the tablet (device name, vid/pid, etc.) is
-	// sent through the wp_tablet interface.
+	// sent through the zwp_tablet_v2 interface.
 	TabletAdded func(data any, self TabletSeatV2, id TabletV2) error
 
 	// # A new tool has been used with a tablet
@@ -100,20 +100,20 @@ type TabletSeatV2Listener struct {
 	// This event is sent whenever a tool that has not previously been used
 	// with a tablet comes into use. This event only provides the object id
 	// of the tool; any static information about the tool (capabilities,
-	// type, etc.) is sent through the wp_tablet_tool interface.
+	// type, etc.) is sent through the zwp_tablet_tool_v2 interface.
 	ToolAdded func(data any, self TabletSeatV2, id TabletToolV2) error
 
 	// # New pad notification
 	//
 	// This event is sent whenever a new pad is known to the system. Typically,
 	// pads are physically attached to tablets and a pad_added event is
-	// sent immediately after the wp_tablet_seat.tablet_added.
+	// sent immediately after the zwp_tablet_seat_v2.tablet_added.
 	// However, some standalone pad devices logically attach to tablets at
-	// runtime, and the client must wait for wp_tablet_pad.enter to know
+	// runtime, and the client must wait for zwp_tablet_pad_v2.enter to know
 	// the tablet a pad is attached to.
 	//
 	// This event only provides the object id of the pad. All further
-	// features (buttons, strips, rings) are sent through the wp_tablet_pad
+	// features (buttons, strips, rings) are sent through the zwp_tablet_pad_v2
 	// interface.
 	PadAdded func(data any, self TabletSeatV2, id TabletPadV2) error
 
@@ -209,7 +209,7 @@ func dispatchTabletSeatV2PadAdded(O wl.Object, M wl.Message) error {
 
 // # Release the memory for the tablet seat object
 //
-// Destroy the wp_tablet_seat object. Objects created from this
+// Destroy the zwp_tablet_seat_v2 object. Objects created from this
 // object are unaffected and should be destroyed separately.
 func (S *TabletSeatV2) Destroy() {
 	O := (*wl.Object)(S)
@@ -226,24 +226,24 @@ func (S *TabletSeatV2) Destroy() {
 // # A physical tablet tool
 //
 // An object that represents a physical tool that has been, or is
-// currently in use with a tablet in this seat. Each wp_tablet_tool
+// currently in use with a tablet in this seat. Each zwp_tablet_tool_v2
 // object stays valid until the client destroys it; the compositor
-// reuses the wp_tablet_tool object to indicate that the object's
+// reuses the zwp_tablet_tool_v2 object to indicate that the object's
 // respective physical tool has come into proximity of a tablet again.
 //
-// A wp_tablet_tool object's relation to a physical tool depends on the
+// A zwp_tablet_tool_v2 object's relation to a physical tool depends on the
 // tablet's ability to report serial numbers. If the tablet supports
 // this capability, then the object represents a specific physical tool
 // and can be identified even when used on multiple tablets.
 //
 // A tablet tool has a number of static characteristics, e.g. tool type,
 // hardware_serial and capabilities. These capabilities are sent in an
-// event sequence after the wp_tablet_seat.tool_added event before any
+// event sequence after the zwp_tablet_seat_v2.tool_added event before any
 // actual events from this tool. This initial event sequence is
-// terminated by a wp_tablet_tool.done event.
+// terminated by a zwp_tablet_tool_v2.done event.
 //
-// Tablet tool events are grouped by wp_tablet_tool.frame events.
-// Any events received before a wp_tablet_tool.frame event should be
+// Tablet tool events are grouped by zwp_tablet_tool_v2.frame events.
+// Any events received before a zwp_tablet_tool_v2.frame event should be
 // considered part of the same hardware state change.
 type TabletToolV2 wl.Object
 
@@ -254,7 +254,7 @@ type TabletToolV2Listener struct {
 	// the interaction expected from this tool.
 	//
 	// This event is sent in the initial burst of events before the
-	// wp_tablet_tool.done event.
+	// zwp_tablet_tool_v2.done event.
 	Type func(data any, self TabletToolV2, toolType TabletToolV2Type) error
 
 	// # Unique hardware serial number of the tool
@@ -269,11 +269,11 @@ type TabletToolV2Listener struct {
 	// Otherwise, if the tool has no serial number and this event is
 	// missing, the tool is tied to the tablet it first comes into
 	// proximity with. Even if the physical tool is used on multiple
-	// tablets, separate wp_tablet_tool objects will be created, one per
+	// tablets, separate zwp_tablet_tool_v2 objects will be created, one per
 	// tablet.
 	//
 	// This event is sent in the initial burst of events before the
-	// wp_tablet_tool.done event.
+	// zwp_tablet_tool_v2.done event.
 	HardwareSerial func(data any, self TabletToolV2, hardwareSerialHi uint32, hardwareSerialLo uint32) error
 
 	// # Hardware id notification in Wacom's format
@@ -287,7 +287,7 @@ type TabletToolV2Listener struct {
 	// Pen (a stylus) is 0x802.
 	//
 	// This event is sent in the initial burst of events before the
-	// wp_tablet_tool.done event.
+	// zwp_tablet_tool_v2.done event.
 	HardwareIdWacom func(data any, self TabletToolV2, hardwareIdHi uint32, hardwareIdLo uint32) error
 
 	// # Tool capability notification
@@ -298,7 +298,7 @@ type TabletToolV2Listener struct {
 	// One event is sent for each extra capability available on this tool.
 	//
 	// This event is sent in the initial burst of events before the
-	// wp_tablet_tool.done event.
+	// zwp_tablet_tool_v2.done event.
 	Capability func(data any, self TabletToolV2, capability TabletToolV2Capability) error
 
 	// # Tool description events sequence complete
@@ -312,17 +312,17 @@ type TabletToolV2Listener struct {
 	//
 	// This event is sent when the tool is removed from the system and will
 	// send no further events. Should the physical tool come back into
-	// proximity later, a new wp_tablet_tool object will be created.
+	// proximity later, a new zwp_tablet_tool_v2 object will be created.
 	//
 	// It is compositor-dependent when a tool is removed. A compositor may
 	// remove a tool on proximity out, tablet removal or any other reason.
 	// A compositor may also keep a tool alive until shutdown.
 	//
 	// If the tool is currently in proximity, a proximity_out event will be
-	// sent before the removed event. See wp_tablet_tool.proximity_out for
+	// sent before the removed event. See zwp_tablet_tool_v2.proximity_out for
 	// the handling of any buttons logically down.
 	//
-	// When this event is received, the client must wp_tablet_tool.destroy
+	// When this event is received, the client must zwp_tablet_tool_v2.destroy
 	// the object.
 	Removed func(data any, self TabletToolV2) error
 
@@ -347,7 +347,7 @@ type TabletToolV2Listener struct {
 	// When the tablet tool leaves proximity of the tablet, button release
 	// events are sent for each button that was held down at the time of
 	// leaving proximity. These events are sent before the proximity_out
-	// event but within the same wp_tablet.frame.
+	// event but within the same zwp_tablet_v2.frame.
 	//
 	// If the tool stays within proximity of the tablet, but the focus
 	// changes from one surface to another, a button release event may not
@@ -362,8 +362,8 @@ type TabletToolV2Listener struct {
 	//
 	// If the tool is already in contact with the tablet when entering the
 	// input region, the client owning said region will receive a
-	// wp_tablet.proximity_in event, followed by a wp_tablet.down
-	// event and a wp_tablet.frame event.
+	// zwp_tablet_v2.proximity_in event, followed by a zwp_tablet_v2.down
+	// event and a zwp_tablet_v2.frame event.
 	//
 	// Note that this event describes logical contact, not physical
 	// contact. On some devices, a compositor may not consider a tool in
@@ -380,8 +380,8 @@ type TabletToolV2Listener struct {
 	// If the tablet tool moves out of the input region while in contact
 	// with the surface of the tablet and the compositor does not have an
 	// ongoing grab on the surface, the client owning said region will
-	// receive a wp_tablet.up event, followed by a wp_tablet.proximity_out
-	// event and a wp_tablet.frame event. If the compositor has an ongoing
+	// receive a zwp_tablet_v2.up event, followed by a zwp_tablet_v2.proximity_out
+	// event and a zwp_tablet_v2.frame event. If the compositor has an ongoing
 	// grab on this device, this event sequence is sent whenever the grab
 	// is dismissed in the future.
 	//
@@ -450,7 +450,7 @@ type TabletToolV2Listener struct {
 	// Clients should choose either value and avoid mixing degrees and
 	// clicks. The compositor may accumulate values smaller than a logical
 	// click and emulate click events when a certain threshold is met.
-	// Thus, wl_tablet_tool.wheel events with non-zero clicks values may
+	// Thus, zwp_tablet_tool_v2.wheel events with non-zero clicks values may
 	// have different degrees values.
 	Wheel func(data any, self TabletToolV2, degrees float64, clicks int32) error
 
@@ -460,7 +460,7 @@ type TabletToolV2Listener struct {
 	//
 	// If a button is held down when the tool moves in or out of proximity,
 	// button events are generated by the compositor. See
-	// wp_tablet_tool.proximity_in and wp_tablet_tool.proximity_out for
+	// zwp_tablet_tool_v2.proximity_in and zwp_tablet_tool_v2.proximity_out for
 	// details.
 	Button func(data any, self TabletToolV2, serial uint32, button uint32, state TabletToolV2ButtonState) error
 
@@ -1098,9 +1098,9 @@ func dispatchTabletToolV2Frame(O wl.Object, M wl.Message) error {
 // and pending input regions become undefined, and the wl_surface is
 // unmapped.
 //
-// This request gives the surface the role of a wp_tablet_tool cursor. A
+// This request gives the surface the role of a zwp_tablet_tool_v2 cursor. A
 // surface may only ever be used as the cursor surface for one
-// wp_tablet_tool. If the surface already has another role or has
+// zwp_tablet_tool_v2. If the surface already has another role or has
 // previously been used as cursor surface for a different tool, a
 // protocol error is raised.
 func (S *TabletToolV2) SetCursor(serial uint32, surface wl.Surface, hotspotX int32, hotspotY int32) {
@@ -1135,14 +1135,14 @@ func (S *TabletToolV2) Destroy() {
 
 // # Graphics tablet device
 //
-// The wp_tablet interface represents one graphics tablet device. The
+// The zwp_tablet_v2 interface represents one graphics tablet device. The
 // tablet interface itself does not generate events; all events are
-// generated by wp_tablet_tool objects when in proximity above a tablet.
+// generated by zwp_tablet_tool_v2 objects when in proximity above a tablet.
 //
 // A tablet has a number of static characteristics, e.g. device name and
 // pid/vid. These capabilities are sent in an event sequence after the
-// wp_tablet_seat.tablet_added event. This initial event sequence is
-// terminated by a wp_tablet.done event.
+// zwp_tablet_seat_v2.tablet_added event. This initial event sequence is
+// terminated by a zwp_tablet_v2.done event.
 type TabletV2 wl.Object
 
 type TabletV2Listener struct {
@@ -1154,28 +1154,33 @@ type TabletV2Listener struct {
 	//
 	// This event is sent in the initial burst of events before the
 	//
-	//	wp_tablet.done event.
+	//	zwp_tablet_v2.done event.
 	Name func(data any, self TabletV2, name string) error
 
-	// # Tablet device USB vendor/product id
+	// # Tablet device vendor/product id
 	//
-	// The USB vendor and product IDs for the tablet device.
+	// The vendor and product IDs for the tablet device.
 	//
-	// If the device has no USB vendor/product ID, this event is not sent.
+	// The interpretation of the id depends on the zwp_tablet_v2.bustype.
+	// Prior to version v2 of this protocol, the id was implied to be a USB
+	// vendor and product ID. If no zwp_tablet_v2.bustype is sent, the ID
+	// is to be interpreted as USB vendor and product ID.
+	//
+	// If the device has no vendor/product ID, this event is not sent.
 	// This can happen for virtual devices or non-USB devices, for instance.
 	//
 	// This event is sent in the initial burst of events before the
-	// wp_tablet.done event.
+	// zwp_tablet_v2.done event.
 	Id func(data any, self TabletV2, vid uint32, pid uint32) error
 
 	// # Path to the device
 	//
 	// A system-specific device path that indicates which device is behind
-	// this wp_tablet. This information may be used to gather additional
+	// this zwp_tablet_v2. This information may be used to gather additional
 	// information about the device, e.g. through libwacom.
 	//
 	// A device may have more than one device path. If so, multiple
-	// wp_tablet.path events are sent. A device may be emulated and not
+	// zwp_tablet_v2.path events are sent. A device may be emulated and not
 	// have a device path, and in that case this event will not be sent.
 	//
 	// The format of the path is unspecified, it may be a device node, a
@@ -1183,7 +1188,7 @@ type TabletV2Listener struct {
 	// identify the string provided.
 	//
 	// This event is sent in the initial burst of events before the
-	// wp_tablet.done event.
+	// zwp_tablet_v2.done event.
 	Path func(data any, self TabletV2, path string) error
 
 	// # Tablet description events sequence complete
@@ -1199,9 +1204,21 @@ type TabletV2Listener struct {
 	// Sent when the tablet has been removed from the system. When a tablet
 	// is removed, some tools may be removed.
 	//
-	// When this event is received, the client must wp_tablet.destroy
+	// When this event is received, the client must zwp_tablet_v2.destroy
 	// the object.
 	Removed func(data any, self TabletV2) error
+
+	// # Tablet device bus type
+	//
+	// The bustype argument is one of the BUS_ defines in the Linux kernel's
+	// linux/input.h
+	//
+	// If the device has no known bustype or the bustype cannot be
+	// queried, this event is not sent.
+	//
+	// This event is sent in the initial burst of events before the
+	// zwp_tablet_v2.done event.
+	Bustype func(data any, self TabletV2, bustype TabletV2Bustype) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -1210,8 +1227,8 @@ type TabletV2Listener struct {
 // Note: Do not modify this variable.
 var TabletV2Interface = wl.Interface{
 	ErrorStr: nil,
-	Dispatch: []func(wl.Object, wl.Message) error{dispatchTabletV2Name, dispatchTabletV2Id, dispatchTabletV2Path, dispatchTabletV2Done, dispatchTabletV2Removed},
-	NumFd:    []int{0, 0, 0, 0, 0},
+	Dispatch: []func(wl.Object, wl.Message) error{dispatchTabletV2Name, dispatchTabletV2Id, dispatchTabletV2Path, dispatchTabletV2Done, dispatchTabletV2Removed, dispatchTabletV2Bustype},
+	NumFd:    []int{0, 0, 0, 0, 0, 0},
 	Name:     "zwp_tablet_v2",
 }
 
@@ -1219,6 +1236,30 @@ var TabletV2Interface = wl.Interface{
 // listener is illegal and will result in a panic.
 func (o *TabletV2) SetListener(listener TabletV2Listener, data any) {
 	(*wl.Object)(o).SetListener(listener, data)
+}
+
+// # Bus type
+//
+// Describes the bus types this tablet is connected to.
+type TabletV2Bustype int32
+
+const (
+	TabletV2BustypeUsb       TabletV2Bustype = 3  // USB
+	TabletV2BustypeBluetooth TabletV2Bustype = 5  // Bluetooth
+	TabletV2BustypeVirtual   TabletV2Bustype = 6  // Virtual
+	TabletV2BustypeSerial    TabletV2Bustype = 17 // Serial
+	TabletV2BustypeI2c       TabletV2Bustype = 24 // I2C
+)
+
+const strTabletV2Bustype = "usbbluetoothvirtualseriali2c"
+
+var mapTabletV2Bustype = map[TabletV2Bustype]string{17: strTabletV2Bustype[19:25], 24: strTabletV2Bustype[25:28], 3: strTabletV2Bustype[0:3], 5: strTabletV2Bustype[3:12], 6: strTabletV2Bustype[12:19]}
+
+func (v TabletV2Bustype) String() string {
+	if str, ok := mapTabletV2Bustype[v]; ok {
+		return str
+	}
+	return fmt.Sprintf("TabletV2Bustype(%d)", v)
 }
 
 func dispatchTabletV2Name(O wl.Object, M wl.Message) error {
@@ -1337,6 +1378,30 @@ func dispatchTabletV2Removed(O wl.Object, M wl.Message) error {
 	return R
 }
 
+func dispatchTabletV2Bustype(O wl.Object, M wl.Message) error {
+	bustype, err := M.ReadUint()
+	if err != nil {
+		return err
+	}
+
+	L, K := O.GetListener().(TabletV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "bustype", uint32(bustype))
+		return nil
+	}
+
+	F := L.Bustype
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "bustype", uint32(bustype))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletV2(O), TabletV2Bustype(bustype))
+	}
+	return R
+}
+
 // # Destroy the tablet object
 //
 // This destroys the client's resource for this tablet object.
@@ -1357,7 +1422,7 @@ func (S *TabletV2) Destroy() {
 // A circular interaction area, such as the touch ring on the Wacom Intuos
 // Pro series tablets.
 //
-// Events on a ring are logically grouped by the wl_tablet_pad_ring.frame
+// Events on a ring are logically grouped by the zwp_tablet_pad_ring_v2.frame
 // event.
 type TabletPadRingV2 wl.Object
 
@@ -1367,11 +1432,11 @@ type TabletPadRingV2Listener struct {
 	// Source information for ring events.
 	//
 	// This event does not occur on its own. It is sent before a
-	// wp_tablet_pad_ring.frame event and carries the source information
+	// zwp_tablet_pad_ring_v2.frame event and carries the source information
 	// for all events within that frame.
 	//
 	// The source specifies how this event was generated. If the source is
-	// wp_tablet_pad_ring.source.finger, a wp_tablet_pad_ring.stop event
+	// zwp_tablet_pad_ring_v2.source.finger, a zwp_tablet_pad_ring_v2.stop event
 	// will be sent when the user lifts the finger off the device.
 	//
 	// This event is optional. If the source is unknown for an interaction,
@@ -1390,13 +1455,13 @@ type TabletPadRingV2Listener struct {
 	//
 	// Stop notification for ring events.
 	//
-	// For some wp_tablet_pad_ring.source types, a wp_tablet_pad_ring.stop
+	// For some zwp_tablet_pad_ring_v2.source types, a zwp_tablet_pad_ring_v2.stop
 	// event is sent to notify a client that the interaction with the ring
 	// has terminated. This enables the client to implement kinetic scrolling.
-	// See the wp_tablet_pad_ring.source documentation for information on
+	// See the zwp_tablet_pad_ring_v2.source documentation for information on
 	// when this event may be generated.
 	//
-	// Any wp_tablet_pad_ring.angle events with the same source after this
+	// Any zwp_tablet_pad_ring_v2.angle events with the same source after this
 	// event should be considered as the start of a new interaction.
 	Stop func(data any, self TabletPadRingV2) error
 
@@ -1406,13 +1471,13 @@ type TabletPadRingV2Listener struct {
 	// together. A client is expected to accumulate the data in all events
 	// within the frame before proceeding.
 	//
-	// All wp_tablet_pad_ring events before a wp_tablet_pad_ring.frame event belong
+	// All zwp_tablet_pad_ring_v2 events before a zwp_tablet_pad_ring_v2.frame event belong
 	// logically together. For example, on termination of a finger interaction
-	// on a ring the compositor will send a wp_tablet_pad_ring.source event,
-	// a wp_tablet_pad_ring.stop event and a wp_tablet_pad_ring.frame event.
+	// on a ring the compositor will send a zwp_tablet_pad_ring_v2.source event,
+	// a zwp_tablet_pad_ring_v2.stop event and a zwp_tablet_pad_ring_v2.frame event.
 	//
-	// A wp_tablet_pad_ring.frame event is sent for every logical event
-	// group, even if the group only contains a single wp_tablet_pad_ring
+	// A zwp_tablet_pad_ring_v2.frame event is sent for every logical event
+	// group, even if the group only contains a single zwp_tablet_pad_ring_v2
 	// event. Specifically, a client may get a sequence: angle, frame,
 	// angle, frame, etc.
 	Frame func(data any, self TabletPadRingV2, time uint32) error
@@ -1554,9 +1619,9 @@ func dispatchTabletPadRingV2Frame(O wl.Object, M wl.Message) error {
 //
 // Request that the compositor use the provided feedback string
 // associated with this ring. This request should be issued immediately
-// after a wp_tablet_pad_group.mode_switch event from the corresponding
+// after a zwp_tablet_pad_group_v2.mode_switch event from the corresponding
 // group is received, or whenever the ring is mapped to a different
-// action. See wp_tablet_pad_group.mode_switch for more details.
+// action. See zwp_tablet_pad_group_v2.mode_switch for more details.
 //
 // Clients are encouraged to provide context-aware descriptions for
 // the actions associated with the ring; compositors may use this
@@ -1568,7 +1633,7 @@ func dispatchTabletPadRingV2Frame(O wl.Object, M wl.Message) error {
 // internationalization rules apply.
 //
 // The serial argument will be that of the last
-// wp_tablet_pad_group.mode_switch event received for the group of this
+// zwp_tablet_pad_group_v2.mode_switch event received for the group of this
 // ring. Requests providing other serials than the most recent one will be
 // ignored.
 func (S *TabletPadRingV2) SetFeedback(description string, serial uint32) {
@@ -1604,7 +1669,7 @@ func (S *TabletPadRingV2) Destroy() {
 // A linear interaction area, such as the strips found in Wacom Cintiq
 // models.
 //
-// Events on a strip are logically grouped by the wl_tablet_pad_strip.frame
+// Events on a strip are logically grouped by the zwp_tablet_pad_strip_v2.frame
 // event.
 type TabletPadStripV2 wl.Object
 
@@ -1614,11 +1679,11 @@ type TabletPadStripV2Listener struct {
 	// Source information for strip events.
 	//
 	// This event does not occur on its own. It is sent before a
-	// wp_tablet_pad_strip.frame event and carries the source information
+	// zwp_tablet_pad_strip_v2.frame event and carries the source information
 	// for all events within that frame.
 	//
 	// The source specifies how this event was generated. If the source is
-	// wp_tablet_pad_strip.source.finger, a wp_tablet_pad_strip.stop event
+	// zwp_tablet_pad_strip_v2.source.finger, a zwp_tablet_pad_strip_v2.stop event
 	// will be sent when the user lifts their finger off the device.
 	//
 	// This event is optional. If the source is unknown for an interaction,
@@ -1638,13 +1703,13 @@ type TabletPadStripV2Listener struct {
 	//
 	// Stop notification for strip events.
 	//
-	// For some wp_tablet_pad_strip.source types, a wp_tablet_pad_strip.stop
+	// For some zwp_tablet_pad_strip_v2.source types, a zwp_tablet_pad_strip_v2.stop
 	// event is sent to notify a client that the interaction with the strip
 	// has terminated. This enables the client to implement kinetic
-	// scrolling. See the wp_tablet_pad_strip.source documentation for
+	// scrolling. See the zwp_tablet_pad_strip_v2.source documentation for
 	// information on when this event may be generated.
 	//
-	// Any wp_tablet_pad_strip.position events with the same source after this
+	// Any zwp_tablet_pad_strip_v2.position events with the same source after this
 	// event should be considered as the start of a new interaction.
 	Stop func(data any, self TabletPadStripV2) error
 
@@ -1654,14 +1719,14 @@ type TabletPadStripV2Listener struct {
 	// hardware strip event. A client is expected to accumulate the data
 	// in all events within the frame before proceeding.
 	//
-	// All wp_tablet_pad_strip events before a wp_tablet_pad_strip.frame event belong
+	// All zwp_tablet_pad_strip_v2 events before a zwp_tablet_pad_strip_v2.frame event belong
 	// logically together. For example, on termination of a finger interaction
-	// on a strip the compositor will send a wp_tablet_pad_strip.source event,
-	// a wp_tablet_pad_strip.stop event and a wp_tablet_pad_strip.frame
+	// on a strip the compositor will send a zwp_tablet_pad_strip_v2.source event,
+	// a zwp_tablet_pad_strip_v2.stop event and a zwp_tablet_pad_strip_v2.frame
 	// event.
 	//
-	// A wp_tablet_pad_strip.frame event is sent for every logical event
-	// group, even if the group only contains a single wp_tablet_pad_strip
+	// A zwp_tablet_pad_strip_v2.frame event is sent for every logical event
+	// group, even if the group only contains a single zwp_tablet_pad_strip_v2
 	// event. Specifically, a client may get a sequence: position, frame,
 	// position, frame, etc.
 	Frame func(data any, self TabletPadStripV2, time uint32) error
@@ -1803,9 +1868,9 @@ func dispatchTabletPadStripV2Frame(O wl.Object, M wl.Message) error {
 //
 // Requests the compositor to use the provided feedback string
 // associated with this strip. This request should be issued immediately
-// after a wp_tablet_pad_group.mode_switch event from the corresponding
+// after a zwp_tablet_pad_group_v2.mode_switch event from the corresponding
 // group is received, or whenever the strip is mapped to a different
-// action. See wp_tablet_pad_group.mode_switch for more details.
+// action. See zwp_tablet_pad_group_v2.mode_switch for more details.
 //
 // Clients are encouraged to provide context-aware descriptions for
 // the actions associated with the strip, and compositors may use this
@@ -1817,7 +1882,7 @@ func dispatchTabletPadStripV2Frame(O wl.Object, M wl.Message) error {
 // internationalization rules apply.
 //
 // The serial argument will be that of the last
-// wp_tablet_pad_group.mode_switch event received for the group of this
+// zwp_tablet_pad_group_v2.mode_switch event received for the group of this
 // strip. Requests providing other serials than the most recent one will be
 // ignored.
 func (S *TabletPadStripV2) SetFeedback(description string, serial uint32) {
@@ -1857,34 +1922,34 @@ func (S *TabletPadStripV2) Destroy() {
 // change on the fly.
 //
 // Pad groups will announce their features during pad initialization. Between
-// the corresponding wp_tablet_pad.group event and wp_tablet_pad_group.done, the
+// the corresponding zwp_tablet_pad_v2.group event and zwp_tablet_pad_group_v2.done, the
 // pad group will announce the buttons, rings and strips contained in it,
 // plus the number of supported modes.
 //
 // Modes are a mechanism to allow multiple groups of actions for every element
 // in the pad group. The number of groups and available modes in each is
 // persistent across device plugs. The current mode is user-switchable, it
-// will be announced through the wp_tablet_pad_group.mode_switch event both
-// whenever it is switched, and after wp_tablet_pad.enter.
+// will be announced through the zwp_tablet_pad_group_v2.mode_switch event both
+// whenever it is switched, and after zwp_tablet_pad_v2.enter.
 //
 // The current mode logically applies to all elements in the pad group,
 // although it is at clients' discretion whether to actually perform different
 // actions, and/or issue the respective .set_feedback requests to notify the
-// compositor. See the wp_tablet_pad_group.mode_switch event for more details.
+// compositor. See the zwp_tablet_pad_group_v2.mode_switch event for more details.
 type TabletPadGroupV2 wl.Object
 
 type TabletPadGroupV2Listener struct {
 	// # Buttons announced
 	//
-	// Sent on wp_tablet_pad_group initialization to announce the available
+	// Sent on zwp_tablet_pad_group_v2 initialization to announce the available
 	// buttons in the group. Button indices start at 0, a button may only be
 	// in one group at a time.
 	//
 	// This event is first sent in the initial burst of events before the
-	// wp_tablet_pad_group.done event.
+	// zwp_tablet_pad_group_v2.done event.
 	//
 	// Some buttons are reserved by the compositor. These buttons may not be
-	// assigned to any wp_tablet_pad_group. Compositors may broadcast this
+	// assigned to any zwp_tablet_pad_group_v2. Compositors may broadcast this
 	// event in the case of changes to the mapping of these reserved buttons.
 	// If the compositor happens to reserve all buttons in a group, this event
 	// will be sent with an empty array.
@@ -1892,35 +1957,35 @@ type TabletPadGroupV2Listener struct {
 
 	// # Ring announced
 	//
-	// Sent on wp_tablet_pad_group initialization to announce available rings.
+	// Sent on zwp_tablet_pad_group_v2 initialization to announce available rings.
 	// One event is sent for each ring available on this pad group.
 	//
 	// This event is sent in the initial burst of events before the
-	// wp_tablet_pad_group.done event.
+	// zwp_tablet_pad_group_v2.done event.
 	Ring func(data any, self TabletPadGroupV2, ring TabletPadRingV2) error
 
 	// # Strip announced
 	//
-	// Sent on wp_tablet_pad initialization to announce available strips.
+	// Sent on zwp_tablet_pad_v2 initialization to announce available strips.
 	// One event is sent for each strip available on this pad group.
 	//
 	// This event is sent in the initial burst of events before the
-	// wp_tablet_pad_group.done event.
+	// zwp_tablet_pad_group_v2.done event.
 	Strip func(data any, self TabletPadGroupV2, strip TabletPadStripV2) error
 
 	// # Mode-switch ability announced
 	//
-	// Sent on wp_tablet_pad_group initialization to announce that the pad
+	// Sent on zwp_tablet_pad_group_v2 initialization to announce that the pad
 	// group may switch between modes. A client may use a mode to store a
 	// specific configuration for buttons, rings and strips and use the
-	// wl_tablet_pad_group.mode_switch event to toggle between these
+	// zwp_tablet_pad_group_v2.mode_switch event to toggle between these
 	// configurations. Mode indices start at 0.
 	//
 	// Switching modes is compositor-dependent. See the
-	// wp_tablet_pad_group.mode_switch event for more details.
+	// zwp_tablet_pad_group_v2.mode_switch event for more details.
 	//
 	// This event is sent in the initial burst of events before the
-	// wp_tablet_pad_group.done event. This event is only sent when more than
+	// zwp_tablet_pad_group_v2.done event. This event is only sent when more than
 	// more than one mode is available.
 	Modes func(data any, self TabletPadGroupV2, modes uint32) error
 
@@ -1936,7 +2001,7 @@ type TabletPadGroupV2Listener struct {
 	//
 	// Notification that the mode was switched.
 	//
-	// A mode applies to all buttons, rings and strips in a group
+	// A mode applies to all buttons, rings, strips and dials in a group
 	// simultaneously, but a client is not required to assign different actions
 	// for each mode. For example, a client may have mode-specific button
 	// mappings but map the ring to vertical scrolling in all modes. Mode
@@ -1949,19 +2014,28 @@ type TabletPadGroupV2Listener struct {
 	// Intuos Pro, the button inside the ring may be assigned to switch
 	// between modes.
 	//
-	// The compositor will also send this event after wp_tablet_pad.enter on
+	// The compositor will also send this event after zwp_tablet_pad_v2.enter on
 	// each group in order to notify of the current mode. Groups that only
 	// feature one mode will use mode=0 when emitting this event.
 	//
 	// If a button action in the new mode differs from the action in the
 	// previous mode, the client should immediately issue a
-	// wp_tablet_pad.set_feedback request for each changed button.
+	// zwp_tablet_pad_v2.set_feedback request for each changed button.
 	//
-	// If a ring or strip action in the new mode differs from the action
+	// If a ring, strip or dial action in the new mode differs from the action
 	// in the previous mode, the client should immediately issue a
-	// wp_tablet_ring.set_feedback or wp_tablet_strip.set_feedback request
-	// for each changed ring or strip.
+	// zwp_tablet_ring_v2.set_feedback, zwp_tablet_strip_v2.set_feedback or
+	// zwp_tablet_dial_v2.set_feedback request for each changed ring, strip or dial.
 	ModeSwitch func(data any, self TabletPadGroupV2, time uint32, serial uint32, mode uint32) error
+
+	// # Dial announced
+	//
+	// Sent on zwp_tablet_pad_v2 initialization to announce available dials.
+	// One event is sent for each dial available on this pad group.
+	//
+	// This event is sent in the initial burst of events before the
+	// zwp_tablet_pad_group_v2.done event.
+	Dial func(data any, self TabletPadGroupV2, dial TabletPadDialV2) error
 
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
@@ -1970,8 +2044,8 @@ type TabletPadGroupV2Listener struct {
 // Note: Do not modify this variable.
 var TabletPadGroupV2Interface = wl.Interface{
 	ErrorStr: nil,
-	Dispatch: []func(wl.Object, wl.Message) error{dispatchTabletPadGroupV2Buttons, dispatchTabletPadGroupV2Ring, dispatchTabletPadGroupV2Strip, dispatchTabletPadGroupV2Modes, dispatchTabletPadGroupV2Done, dispatchTabletPadGroupV2ModeSwitch},
-	NumFd:    []int{0, 0, 0, 0, 0, 0},
+	Dispatch: []func(wl.Object, wl.Message) error{dispatchTabletPadGroupV2Buttons, dispatchTabletPadGroupV2Ring, dispatchTabletPadGroupV2Strip, dispatchTabletPadGroupV2Modes, dispatchTabletPadGroupV2Done, dispatchTabletPadGroupV2ModeSwitch, dispatchTabletPadGroupV2Dial},
+	NumFd:    []int{0, 0, 0, 0, 0, 0, 0},
 	Name:     "zwp_tablet_pad_group_v2",
 }
 
@@ -2129,9 +2203,33 @@ func dispatchTabletPadGroupV2ModeSwitch(O wl.Object, M wl.Message) error {
 	return R
 }
 
+func dispatchTabletPadGroupV2Dial(O wl.Object, M wl.Message) error {
+	dial, err := M.ReadNewId(O, &TabletPadDialV2Interface)
+	if err != nil {
+		return err
+	}
+
+	L, K := O.GetListener().(TabletPadGroupV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "dial", wl.NewId(dial))
+		return nil
+	}
+
+	F := L.Dial
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "dial", wl.NewId(dial))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadGroupV2(O), TabletPadDialV2(dial))
+	}
+	return R
+}
+
 // # Destroy the pad object
 //
-// Destroy the wp_tablet_pad_group object. Objects created from this object
+// Destroy the zwp_tablet_pad_group_v2 object. Objects created from this object
 // are unaffected and should be destroyed separately.
 func (S *TabletPadGroupV2) Destroy() {
 	O := (*wl.Object)(S)
@@ -2145,9 +2243,9 @@ func (S *TabletPadGroupV2) Destroy() {
 	O.Destroy()
 }
 
-// # A set of buttons, rings and strips
+// # A set of buttons, rings, strips and dials
 //
-// A pad device is a set of buttons, rings and strips
+// A pad device is a set of buttons, rings, strips and dials
 // usually physically present on the tablet device itself. Some
 // exceptions exist where the pad device is physically detached, e.g. the
 // Wacom ExpressKey Remote.
@@ -2157,14 +2255,14 @@ func (S *TabletPadGroupV2) Destroy() {
 //
 // A pad device has a number of static characteristics, e.g. the number
 // of rings. These capabilities are sent in an event sequence after the
-// wp_tablet_seat.pad_added event before any actual events from this pad.
-// This initial event sequence is terminated by a wp_tablet_pad.done
+// zwp_tablet_seat_v2.pad_added event before any actual events from this pad.
+// This initial event sequence is terminated by a zwp_tablet_pad_v2.done
 // event.
 //
-// All pad features (buttons, rings and strips) are logically divided into
+// All pad features (buttons, rings, strips and dials) are logically divided into
 // groups and all pads have at least one group. The available groups are
-// notified through the wp_tablet_pad.group event; the compositor will
-// emit one event per group before emitting wp_tablet_pad.done.
+// notified through the zwp_tablet_pad_v2.group event; the compositor will
+// emit one event per group before emitting zwp_tablet_pad_v2.done.
 //
 // Groups may have multiple modes. Modes allow clients to map multiple
 // actions to a single pad feature. Only one mode can be active per group,
@@ -2174,17 +2272,17 @@ type TabletPadV2 wl.Object
 type TabletPadV2Listener struct {
 	// # Group announced
 	//
-	// Sent on wp_tablet_pad initialization to announce available groups.
+	// Sent on zwp_tablet_pad_v2 initialization to announce available groups.
 	// One event is sent for each pad group available.
 	//
 	// This event is sent in the initial burst of events before the
-	// wp_tablet_pad.done event. At least one group will be announced.
+	// zwp_tablet_pad_v2.done event. At least one group will be announced.
 	Group func(data any, self TabletPadV2, padGroup TabletPadGroupV2) error
 
 	// # Path to the device
 	//
 	// A system-specific device path that indicates which device is behind
-	// this wp_tablet_pad. This information may be used to gather additional
+	// this zwp_tablet_pad_v2. This information may be used to gather additional
 	// information about the device, e.g. through libwacom.
 	//
 	// The format of the path is unspecified, it may be a device node, a
@@ -2192,16 +2290,16 @@ type TabletPadV2Listener struct {
 	// identify the string provided.
 	//
 	// This event is sent in the initial burst of events before the
-	// wp_tablet_pad.done event.
+	// zwp_tablet_pad_v2.done event.
 	Path func(data any, self TabletPadV2, path string) error
 
 	// # Buttons announced
 	//
-	// Sent on wp_tablet_pad initialization to announce the available
+	// Sent on zwp_tablet_pad_v2 initialization to announce the available
 	// buttons.
 	//
 	// This event is sent in the initial burst of events before the
-	// wp_tablet_pad.done event. This event is only sent when at least one
+	// zwp_tablet_pad_v2.done event. This event is only sent when at least one
 	// button is available.
 	Buttons func(data any, self TabletPadV2, buttons uint32) error
 
@@ -2234,7 +2332,7 @@ type TabletPadV2Listener struct {
 	// is removed its pad(s) will be removed too.
 	//
 	// When this event is received, the client must destroy all rings, strips
-	// and groups that were offered by this pad, and issue wp_tablet_pad.destroy
+	// and groups that were offered by this pad, and issue zwp_tablet_pad_v2.destroy
 	// the pad itself.
 	Removed func(data any, self TabletPadV2) error
 
@@ -2486,9 +2584,9 @@ func dispatchTabletPadV2Removed(O wl.Object, M wl.Message) error {
 //
 // Requests the compositor to use the provided feedback string
 // associated with this button. This request should be issued immediately
-// after a wp_tablet_pad_group.mode_switch event from the corresponding
+// after a zwp_tablet_pad_group_v2.mode_switch event from the corresponding
 // group is received, or whenever a button is mapped to a different
-// action. See wp_tablet_pad_group.mode_switch for more details.
+// action. See zwp_tablet_pad_group_v2.mode_switch for more details.
 //
 // Clients are encouraged to provide context-aware descriptions for
 // the actions associated with each button, and compositors may use
@@ -2497,7 +2595,7 @@ func dispatchTabletPadV2Removed(O wl.Object, M wl.Message) error {
 //
 // Button indices start at 0. Setting the feedback string on a button
 // that is reserved by the compositor (i.e. not belonging to any
-// wp_tablet_pad_group) does not generate an error but the compositor
+// zwp_tablet_pad_group_v2) does not generate an error but the compositor
 // is free to ignore the request.
 //
 // The provided string 'description' is a UTF-8 encoded string to be
@@ -2505,7 +2603,7 @@ func dispatchTabletPadV2Removed(O wl.Object, M wl.Message) error {
 // internationalization rules apply.
 //
 // The serial argument will be that of the last
-// wp_tablet_pad_group.mode_switch event received for the group of this
+// zwp_tablet_pad_group_v2.mode_switch event received for the group of this
 // button. Requests providing other serials than the most recent one will
 // be ignored.
 func (S *TabletPadV2) SetFeedback(button uint32, description string, serial uint32) {
@@ -2524,9 +2622,162 @@ func (S *TabletPadV2) SetFeedback(button uint32, description string, serial uint
 
 // # Destroy the pad object
 //
-// Destroy the wp_tablet_pad object. Objects created from this object
+// Destroy the zwp_tablet_pad_v2 object. Objects created from this object
 // are unaffected and should be destroyed separately.
 func (S *TabletPadV2) Destroy() {
+	O := (*wl.Object)(S)
+	M := wl.NewMessage(0)
+	M.WriteHeader(O.GetId(), 1)
+	O.Enqueue(M)
+
+	if O.Debug() {
+		M.DebugRequest(O.GetDisplay(), "destroy")
+	}
+	O.Destroy()
+}
+
+// # Pad dial
+//
+// A rotary control, e.g. a dial or a wheel.
+//
+// Events on a dial are logically grouped by the zwp_tablet_pad_dial_v2.frame
+// event.
+type TabletPadDialV2 wl.Object
+
+type TabletPadDialV2Listener struct {
+	// # Delta movement
+	//
+	// Sent whenever the position on a dial changes.
+	//
+	// This event carries the wheel delta as multiples or fractions
+	// of 120 with each multiple of 120 representing one logical wheel detent.
+	// For example, an axis_value120 of 30 is one quarter of
+	// a logical wheel step in the positive direction, a value120 of
+	// -240 are two logical wheel steps in the negative direction within the
+	// same hardware event. See the wl_pointer.axis_value120 for more details.
+	//
+	// The value120 must not be zero.
+	Delta func(data any, self TabletPadDialV2, value120 int32) error
+
+	// # End of a dial event sequence
+	//
+	// Indicates the end of a set of events that represent one logical
+	// hardware dial event. A client is expected to accumulate the data
+	// in all events within the frame before proceeding.
+	//
+	// All zwp_tablet_pad_dial_v2 events before a zwp_tablet_pad_dial_v2.frame event belong
+	// logically together.
+	//
+	// A zwp_tablet_pad_dial_v2.frame event is sent for every logical event
+	// group, even if the group only contains a single zwp_tablet_pad_dial_v2
+	// event. Specifically, a client may get a sequence: delta, frame,
+	// delta, frame, etc.
+	Frame func(data any, self TabletPadDialV2, time uint32) error
+
+	// Unexported. Forbids unkeyed struct initialization.
+	_ struct{}
+}
+
+// Note: Do not modify this variable.
+var TabletPadDialV2Interface = wl.Interface{
+	ErrorStr: nil,
+	Dispatch: []func(wl.Object, wl.Message) error{dispatchTabletPadDialV2Delta, dispatchTabletPadDialV2Frame},
+	NumFd:    []int{0, 0},
+	Name:     "zwp_tablet_pad_dial_v2",
+}
+
+// SetListener sets the event listener for the TabletPadDialV2. Overwriting an existing
+// listener is illegal and will result in a panic.
+func (o *TabletPadDialV2) SetListener(listener TabletPadDialV2Listener, data any) {
+	(*wl.Object)(o).SetListener(listener, data)
+}
+
+func dispatchTabletPadDialV2Delta(O wl.Object, M wl.Message) error {
+	value120, err := M.ReadInt()
+	if err != nil {
+		return err
+	}
+
+	L, K := O.GetListener().(TabletPadDialV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "delta", value120)
+		return nil
+	}
+
+	F := L.Delta
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "delta", value120)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadDialV2(O), value120)
+	}
+	return R
+}
+
+func dispatchTabletPadDialV2Frame(O wl.Object, M wl.Message) error {
+	time, err := M.ReadUint()
+	if err != nil {
+		return err
+	}
+
+	L, K := O.GetListener().(TabletPadDialV2Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "frame", time)
+		return nil
+	}
+
+	F := L.Frame
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "frame", time)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TabletPadDialV2(O), time)
+	}
+	return R
+}
+
+// # Set compositor feedback
+//
+// Requests the compositor to use the provided feedback string
+// associated with this dial. This request should be issued immediately
+// after a zwp_tablet_pad_group_v2.mode_switch event from the corresponding
+// group is received, or whenever the dial is mapped to a different
+// action. See zwp_tablet_pad_group_v2.mode_switch for more details.
+//
+// Clients are encouraged to provide context-aware descriptions for
+// the actions associated with the dial, and compositors may use this
+// information to offer visual feedback about the button layout
+// (eg. on-screen displays).
+//
+// The provided string 'description' is a UTF-8 encoded string to be
+// associated with this ring, and is considered user-visible; general
+// internationalization rules apply.
+//
+// The serial argument will be that of the last
+// zwp_tablet_pad_group_v2.mode_switch event received for the group of this
+// dial. Requests providing other serials than the most recent one will be
+// ignored.
+func (S *TabletPadDialV2) SetFeedback(description string, serial uint32) {
+	O := (*wl.Object)(S)
+	M := wl.NewMessage(0)
+	M.WriteString(description, false)
+	M.WriteUint(serial)
+	M.WriteHeader(O.GetId(), 0)
+	O.Enqueue(M)
+
+	if O.Debug() {
+		M.DebugRequest(O.GetDisplay(), "set_feedback", description, serial)
+	}
+}
+
+// # Destroy the dial object
+//
+// This destroys the client's resource for this dial object.
+func (S *TabletPadDialV2) Destroy() {
 	O := (*wl.Object)(S)
 	M := wl.NewMessage(0)
 	M.WriteHeader(O.GetId(), 1)

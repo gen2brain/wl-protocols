@@ -62,6 +62,13 @@ func (S *SinglePixelBufferManagerV1) Destroy() {
 // pre-multiplied alpha.
 //
 // The width and height of the buffer are 1.
+//
+// The r, g, b and a arguments valid range is from UINT32_MIN (0)
+// to UINT32_MAX (0xffffffff).
+//
+// These arguments should be interpreted as a percentage, i.e.
+// - UINT32_MIN = 0% of the given color component
+// - UINT32_MAX = 100% of the given color component
 func (S *SinglePixelBufferManagerV1) CreateU32RgbaBuffer(r uint32, g uint32, b uint32, a uint32) wl.Buffer {
 	O := (*wl.Object)(S)
 	M := wl.NewMessage(0)

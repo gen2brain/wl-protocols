@@ -29,12 +29,10 @@ import (
 
 // # Factory for creating dmabuf-based wl_buffers
 //
-// Following the interfaces from:
-// https://www.khronos.org/registry/egl/extensions/EXT/EGL_EXT_image_dma_buf_import.txt
-// https://www.khronos.org/registry/EGL/extensions/EXT/EGL_EXT_image_dma_buf_import_modifiers.txt
-// and the Linux DRM sub-system's AddFb2 ioctl.
-//
 // This interface offers ways to create generic dmabuf-based wl_buffers.
+//
+// For more information about dmabuf, see:
+// https://www.kernel.org/doc/html/next/userspace-api/dma-buf-alloc-exchange.html
 //
 // Clients can use the get_surface_feedback request to get dmabuf feedback
 // for a particular surface. If the client wants to retrieve feedback not
@@ -307,7 +305,9 @@ func (S *LinuxDmabufV1) GetSurfaceFeedback(surface wl.Surface) LinuxDmabufFeedba
 // You must use consecutive plane indices ('plane_idx' argument for 'add')
 // from zero to the number of planes used by the drm_fourcc format code.
 // All planes required by the format must be given exactly once, but can
-// be given in any order. Each plane index can be set only once.
+// be given in any order. Each plane index can only be set once; subsequent
+// calls with a plane index which has already been set will result in a
+// plane_set error being generated.
 type LinuxBufferParamsV1 wl.Object
 
 type LinuxBufferParamsV1Listener struct {

@@ -84,7 +84,7 @@ func (S *AlphaModifierV1) Destroy() {
 	O.Destroy()
 }
 
-// # Create a new toplevel decoration object
+// # Create a new alpha modifier surface object
 //
 // Create a new alpha modifier surface object associated with the
 // given wl_surface. If there is already such an object associated with

@@ -876,7 +876,7 @@ func (o *ImageCopyCaptureCursorSessionV1) SetListener(listener ImageCopyCaptureC
 type ImageCopyCaptureCursorSessionV1Error int32
 
 const (
-	ImageCopyCaptureCursorSessionV1ErrorDuplicateSession ImageCopyCaptureCursorSessionV1Error = 1 // get_captuerer_session sent twice
+	ImageCopyCaptureCursorSessionV1ErrorDuplicateSession ImageCopyCaptureCursorSessionV1Error = 1 // get_capture_session sent twice
 )
 
 const strImageCopyCaptureCursorSessionV1Error = "duplicate_session"
@@ -1005,7 +1005,7 @@ func (S *ImageCopyCaptureCursorSessionV1) Destroy() {
 	O.Destroy()
 }
 
-// # Get image copy captuerer session
+// # Get image copy capturer session
 //
 // Gets the image copy capture session for this cursor session.
 //

@@ -84,7 +84,7 @@ func (S *ContentTypeManagerV1) Destroy() {
 	O.Destroy()
 }
 
-// # Create a new toplevel decoration object
+// # Create a new content type object
 //
 // Create a new content type object associated with the given surface.
 //
