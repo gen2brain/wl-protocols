@@ -167,16 +167,15 @@ func (S *WmBase) CreatePositioner() Positioner {
 
 // # Create a shell surface from a surface
 //
-// This creates an xdg_surface for the given surface. While xdg_surface
-// itself is not a role, the corresponding surface may only be assigned
-// a role extending xdg_surface, such as xdg_toplevel or xdg_popup. It is
-// illegal to create an xdg_surface for a wl_surface which already has an
-// assigned role and this will result in a role error.
-//
 // This creates an xdg_surface for the given surface. An xdg_surface is
 // used as basis to define a role to a given surface, such as xdg_toplevel
 // or xdg_popup. It also manages functionality shared between xdg_surface
 // based surface roles.
+//
+// While xdg_surface itself is not a role, the corresponding surface may
+// only be assigned a role extending xdg_surface, such as xdg_toplevel or
+// xdg_popup. It is illegal to create an xdg_surface for a wl_surface which
+// already has anassigned role and this will result in a role error.
 //
 // See the documentation of xdg_surface for more details about what an
 // xdg_surface is and how it is used.
@@ -468,7 +467,7 @@ func (S *Positioner) SetAnchorRect(x int32, y int32, width int32, height int32) 
 // # Set anchor rectangle anchor
 //
 // Defines the anchor point for the anchor rectangle. The specified anchor
-// is used derive an anchor point that the child surface will be
+// is used to derive an anchor point that the child surface will be
 // positioned relative to. If a corner anchor is set (e.g. 'top_left' or
 // 'bottom_right'), the anchor point will be at the specified corner;
 // otherwise, the derived anchor point will be centered on the specified
@@ -578,6 +577,8 @@ func (S *Positioner) SetReactive() {
 	}
 }
 
+// # Set parent size
+//
 // Set the parent window geometry the compositor should use when
 // positioning the popup. The compositor may use this information to
 // determine the future state the popup should be constrained using. If
@@ -932,7 +933,7 @@ func (S *Surface) AckConfigure(serial uint32) {
 // id, and well as trigger user interactive operations such as interactive
 // resize and move.
 //
-// A xdg_toplevel by default is responsible for providing the full intended
+// An xdg_toplevel by default is responsible for providing the full intended
 // visual representation of the toplevel, which depending on the window
 // state, may mean things like a title bar, window controls and drop shadow.
 //
@@ -968,6 +969,9 @@ type ToplevelListener struct {
 	// The states listed in the event specify how the width/height
 	// arguments should be interpreted, and possibly how it should be
 	// drawn.
+	//
+	// The states are sent as an array of 32-bit unsigned integers in
+	// native endianness. State values are defined in the state enum.
 	//
 	// Clients must send an ack_configure in response to this event. See
 	// xdg_surface.configure and xdg_surface.ack_configure for details.
@@ -1025,7 +1029,7 @@ type ToplevelListener struct {
 	// xdg_surface.configure for details.
 	//
 	// The capabilities are sent as an array of 32-bit unsigned integers in
-	// native endianness.
+	// native endianness. Capability values are defined in the wm_capabilities enum.
 	WmCapabilities func(data any, self Toplevel, capabilities []byte) error
 
 	// Unexported. Forbids unkeyed struct initialization.
@@ -1590,7 +1594,7 @@ func (S *Toplevel) Resize(seat wl.Seat, serial uint32, edges ToplevelResizeEdge)
 // a surface is illegal and will result in an invalid_size error.
 //
 // The width and height must be greater than or equal to zero. Using
-// strictly negative values for width or height will result in a
+// strictly negative values for width or height will result in an
 // invalid_size error.
 func (S *Toplevel) SetMaxSize(width int32, height int32) {
 	O := (*wl.Object)(S)
@@ -1638,7 +1642,7 @@ func (S *Toplevel) SetMaxSize(width int32, height int32) {
 // a surface is illegal and will result in an invalid_size error.
 //
 // The width and height must be greater than or equal to zero. Using
-// strictly negative values for width and height will result in a
+// strictly negative values for width and height will result in an
 // invalid_size error.
 func (S *Toplevel) SetMinSize(width int32, height int32) {
 	O := (*wl.Object)(S)
@@ -1736,7 +1740,7 @@ func (S *Toplevel) UnsetMaximized() {
 //
 // If the surface doesn't cover the whole output, the compositor will
 // position the surface in the center of the output and compensate with
-// with border fill covering the rest of the output. The content of the
+// border fill covering the rest of the output. The content of the
 // border fill is undefined, but should be assumed to be in some way that
 // attempts to blend into the surrounding area (e.g. solid black).
 //

@@ -260,7 +260,7 @@ func (S *ToplevelIconV1) Destroy() {
 // fall back to using pixel buffer data instead.
 //
 // If this request is made after the icon has been assigned to a toplevel
-// via 'set_icon', a 'immutable' error must be raised.
+// via 'set_icon', an 'immutable' error must be raised.
 //
 // [1]: https://specifications.freedesktop.org/icon-theme-spec/icon-theme-spec-latest.html
 func (S *ToplevelIconV1) SetName(iconName string) {
@@ -300,7 +300,7 @@ func (S *ToplevelIconV1) SetName(iconName string) {
 // request is sent. The wl_buffer.release event is unused.
 //
 // If this request is made after the icon has been assigned to a toplevel
-// via 'set_icon', a 'immutable' error must be raised.
+// via 'set_icon', an 'immutable' error must be raised.
 func (S *ToplevelIconV1) AddBuffer(buffer wl.Buffer, scale int32) {
 	O := (*wl.Object)(S)
 	M := wl.NewMessage(0)

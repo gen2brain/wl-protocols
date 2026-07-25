@@ -91,6 +91,11 @@ var FullscreenShellV1Interface = wl.Interface{
 	Name:     "zwp_fullscreen_shell_v1",
 }
 
+// Destroy renders the FullscreenShellV1 inert and prepares to recycle its ID.
+func (o *FullscreenShellV1) Destroy() {
+	(*wl.Object)(o).Destroy()
+}
+
 func errorStrFullscreenShellV1(code uint32) string {
 	return FullscreenShellV1Error(code).String()
 }

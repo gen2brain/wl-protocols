@@ -189,11 +189,12 @@ const (
 	// is supported as well.
 	ColorManagerV1FeatureExtendedTargetVolume ColorManagerV1Feature = 6
 	ColorManagerV1FeatureWindowsScrgb         ColorManagerV1Feature = 7 // create_windows_scrgb request
+	ColorManagerV1FeatureWindowsBt2100        ColorManagerV1Feature = 8 // create_windows_bt2100 request
 )
 
-const strColorManagerV1Feature = "icc_v2_v4parametricset_primariesset_tf_powerset_luminancesset_mastering_display_primariesextended_target_volumewindows_scrgb"
+const strColorManagerV1Feature = "icc_v2_v4parametricset_primariesset_tf_powerset_luminancesset_mastering_display_primariesextended_target_volumewindows_scrgbwindows_bt2100"
 
-var idxColorManagerV1Feature = [...]uint8{0, 9, 19, 32, 44, 58, 89, 111, 124}
+var idxColorManagerV1Feature = [...]uint8{0, 9, 19, 32, 44, 58, 89, 111, 124, 138}
 
 func (v ColorManagerV1Feature) String() string {
 	if v < 0 || v >= ColorManagerV1Feature(len(idxColorManagerV1Feature)-1) {
@@ -755,6 +756,45 @@ func (S *ColorManagerV1) GetImageDescription(reference ImageDescriptionReference
 	return ImageDescriptionV1(R)
 }
 
+// # Create Windows-BT.2100 image description object
+//
+// This creates a pre-defined image description for the so-called
+// Windows-BT.2100 stimulus encoding. This comes from the Windows 10
+// handling of its own definition of a BT.2100 color space for an HDR
+// screen driven in BT.2100/PQ signalling mode.
+//
+// Windows-BT.2100 uses BT.2020 color primaries and white point.
+// The transfer characteristic is st2084_pq.
+//
+// Windows-BT.2100 is generally displayed by Windows 10 without any
+// adjustments to the signal to account for viewing conditions.
+//
+// The reference white level of Windows-BT.2100 is unknown. If a
+// reference white level must be assumed for compositor processing, it
+// should be 203 cd/m² of Report ITU-R BT.2408-7.
+//
+// The target color volume of Windows-BT.2100 is unknown. The color gamut
+// may be anything up to BT.2100.
+//
+// This request can be used when the compositor advertises
+// wp_color_manager_v1.feature.windows_bt2100.
+// Otherwise this request raises the protocol error unsupported_feature.
+//
+// The resulting image description object does not allow get_information
+// request. The wp_image_description_v1.ready event shall be sent.
+func (S *ColorManagerV1) CreateWindowsBt2100() ImageDescriptionV1 {
+	O := (*wl.Object)(S)
+	M := wl.NewMessage(0)
+	R := M.WriteNewIdStatic(*O, &ImageDescriptionV1Interface)
+	M.WriteHeader(O.GetId(), 8)
+	O.Enqueue(M)
+
+	if O.Debug() {
+		M.DebugRequest(O.GetDisplay(), "create_windows_bt2100", wl.NewId(R))
+	}
+	return ImageDescriptionV1(R)
+}
+
 // # Output color properties
 //
 // A wp_color_management_output_v1 describes the color properties of an
@@ -1253,6 +1293,11 @@ var ImageDescriptionCreatorIccV1Interface = wl.Interface{
 	Name:     "wp_image_description_creator_icc_v1",
 }
 
+// Destroy renders the ImageDescriptionCreatorIccV1 inert and prepares to recycle its ID.
+func (o *ImageDescriptionCreatorIccV1) Destroy() {
+	(*wl.Object)(o).Destroy()
+}
+
 func errorStrImageDescriptionCreatorIccV1(code uint32) string {
 	return ImageDescriptionCreatorIccV1Error(code).String()
 }
@@ -1422,6 +1467,11 @@ var ImageDescriptionCreatorParamsV1Interface = wl.Interface{
 	Name:     "wp_image_description_creator_params_v1",
 }
 
+// Destroy renders the ImageDescriptionCreatorParamsV1 inert and prepares to recycle its ID.
+func (o *ImageDescriptionCreatorParamsV1) Destroy() {
+	(*wl.Object)(o).Destroy()
+}
+
 func errorStrImageDescriptionCreatorParamsV1(code uint32) string {
 	return ImageDescriptionCreatorParamsV1Error(code).String()
 }
@@ -1464,10 +1514,10 @@ func (v ImageDescriptionCreatorParamsV1Error) String() string {
 // In version 1, these following conditions also result in the
 // invalid_luminance protocol error. Version 2 and later do not have this
 // requirement.
-//   - When max_cll is set, it must be greater than min L and less or equal
-//     to max L of the mastering luminance range.
-//   - When max_fall is set, it must be greater than min L and less or equal
-//     to max L of the mastering luminance range.
+// - When max_cll is set, it must be greater than min L and less or equal
+//   to max L of the mastering luminance range.
+// - When max_fall is set, it must be greater than min L and less or equal
+//   to max L of the mastering luminance range.
 //
 // If the particular combination of the parameter set is not supported
 // by the compositor, the resulting image description object shall
@@ -2189,9 +2239,7 @@ type ImageDescriptionInfoV1Listener struct {
 	// SMPTE ST 2086 definition of HDR static metadata for mastering displays.
 	//
 	// While primary color volume is about how color is encoded, the target
-	// color volume is the actually displayable color volume. If target color
-	// volume is equal to the primary color volume, then this event is not
-	// sent.
+	// color volume is the actually displayable color volume.
 	//
 	// Each coordinate value is multiplied by 1 million to get the argument
 	// value to carry precision of 6 decimals.

@@ -145,8 +145,10 @@ type TextInputV3Listener struct {
 	// # Apply changes
 	//
 	// Instruct the application to apply changes to state requested by the
-	// preedit_string, commit_string and delete_surrounding_text events. The
-	// state relating to these events is double-buffered, and each one
+	// preedit_string, commit_string delete_surrounding_text, and action
+	// events.
+	//
+	// The state relating to these events is double-buffered, and each one
 	// modifies the pending state. This event replaces the current state with
 	// the pending state.
 	//
@@ -159,6 +161,7 @@ type TextInputV3Listener struct {
 	// 4. Calculate surrounding text to send.
 	// 5. Insert new preedit text in cursor position.
 	// 6. Place cursor inside preedit text.
+	// 7. Perform the requested action.
 	//
 	// The serial number reflects the last state of the zwp_text_input_v3
 	// object known to the compositor. The value of the serial argument must
@@ -173,16 +176,65 @@ type TextInputV3Listener struct {
 	// receiving a zwp_text_input_v3.done event with a matching serial.
 	Done func(data any, self TextInputV3, serial uint32) error
 
+	// # Action performed
+	//
+	// An action was performed on this text input.
+	//
+	// Values set with this event are double-buffered. They must be applied
+	// and reset to initial on the next zwp_text_input_v3.done event.
+	//
+	// The initial value of action is none.
+	Action func(data any, self TextInputV3, action TextInputV3Action, serial uint32) error
+
+	// # Notify of language selection
+	//
+	// Notify the application of language used by the input method.
+	//
+	// This event will be sent on creation if known and for all subsequent changes.
+	//
+	// The language should be specified as an IETF BCP 47 tag.
+	// Setting an empty string will reset any known language back to the default unknown state.
+	Language func(data any, self TextInputV3, language string) error
+
+	// # Pre-edit
+	//
+	// Notify of contextual hints for the pre-edit string. This
+	// event is always sent together with a zwp_text_input_v3.preedit_string
+	// event.
+	//
+	// The parameters start and end are counted in bytes relative to the
+	// beginning of the text buffer submitted through
+	// zwp_text_input_v3.preedit_string, and represent the substring in the
+	// pre-edit text affected by the hint.
+	//
+	// Multiple events may be submitted if the preedit string has different
+	// sections. The extent of hints may overlap. The parts of the preedit
+	// string that are not covered by any zwp_text_input_v3.preedit_hint event,
+	// the text will be considered unhinted. This is also the case if no
+	// preedit_hint event is sent.
+	//
+	// Clients should provide recognizable visuals to these hints. if they are
+	// unable to comply with this requisition, it may be preferable for them
+	// keep the preedit_shown content hint disabled.
+	//
+	// Values set with this event are double-buffered. They must be applied
+	// and reset on the next zwp_text_input_v3.done event.
+	PreeditHint func(data any, self TextInputV3, start uint32, end uint32, hint TextInputV3PreeditHint) error
+
 	// Unexported. Forbids unkeyed struct initialization.
 	_ struct{}
 }
 
 // Note: Do not modify this variable.
 var TextInputV3Interface = wl.Interface{
-	ErrorStr: nil,
-	Dispatch: []func(wl.Object, wl.Message) error{dispatchTextInputV3Enter, dispatchTextInputV3Leave, dispatchTextInputV3PreeditString, dispatchTextInputV3CommitString, dispatchTextInputV3DeleteSurroundingText, dispatchTextInputV3Done},
-	NumFd:    []int{0, 0, 0, 0, 0, 0},
+	ErrorStr: errorStrTextInputV3,
+	Dispatch: []func(wl.Object, wl.Message) error{dispatchTextInputV3Enter, dispatchTextInputV3Leave, dispatchTextInputV3PreeditString, dispatchTextInputV3CommitString, dispatchTextInputV3DeleteSurroundingText, dispatchTextInputV3Done, dispatchTextInputV3Action, dispatchTextInputV3Language, dispatchTextInputV3PreeditHint},
+	NumFd:    []int{0, 0, 0, 0, 0, 0, 0, 0, 0},
 	Name:     "zwp_text_input_v3",
+}
+
+func errorStrTextInputV3(code uint32) string {
+	return TextInputV3Error(code).String()
 }
 
 // SetListener sets the event listener for the TextInputV3. Overwriting an existing
@@ -219,17 +271,20 @@ func (v TextInputV3ChangeCause) String() string {
 type TextInputV3ContentHint uint32
 
 const (
-	TextInputV3ContentHintNone               TextInputV3ContentHint = 0x0   // No special behavior
-	TextInputV3ContentHintCompletion         TextInputV3ContentHint = 0x1   // Suggest word completions
-	TextInputV3ContentHintSpellcheck         TextInputV3ContentHint = 0x2   // Suggest word corrections
-	TextInputV3ContentHintAutoCapitalization TextInputV3ContentHint = 0x4   // Switch to uppercase letters at the start of a sentence
-	TextInputV3ContentHintLowercase          TextInputV3ContentHint = 0x8   // Prefer lowercase letters
-	TextInputV3ContentHintUppercase          TextInputV3ContentHint = 0x10  // Prefer uppercase letters
-	TextInputV3ContentHintTitlecase          TextInputV3ContentHint = 0x20  // Prefer casing for titles and headings (can be language dependent)
-	TextInputV3ContentHintHiddenText         TextInputV3ContentHint = 0x40  // Characters should be hidden
-	TextInputV3ContentHintSensitiveData      TextInputV3ContentHint = 0x80  // Typed text should not be stored
-	TextInputV3ContentHintLatin              TextInputV3ContentHint = 0x100 // Just Latin characters should be entered
-	TextInputV3ContentHintMultiline          TextInputV3ContentHint = 0x200 // The text input is multiline
+	TextInputV3ContentHintNone                  TextInputV3ContentHint = 0x0    // No special behavior
+	TextInputV3ContentHintCompletion            TextInputV3ContentHint = 0x1    // Suggest word completions
+	TextInputV3ContentHintSpellcheck            TextInputV3ContentHint = 0x2    // Suggest word corrections
+	TextInputV3ContentHintAutoCapitalization    TextInputV3ContentHint = 0x4    // Switch to uppercase letters at the start of a sentence
+	TextInputV3ContentHintLowercase             TextInputV3ContentHint = 0x8    // Prefer lowercase letters
+	TextInputV3ContentHintUppercase             TextInputV3ContentHint = 0x10   // Prefer uppercase letters
+	TextInputV3ContentHintTitlecase             TextInputV3ContentHint = 0x20   // Prefer casing for titles and headings (can be language dependent)
+	TextInputV3ContentHintHiddenText            TextInputV3ContentHint = 0x40   // Characters should be hidden
+	TextInputV3ContentHintSensitiveData         TextInputV3ContentHint = 0x80   // Typed text should not be stored
+	TextInputV3ContentHintLatin                 TextInputV3ContentHint = 0x100  // Just Latin characters should be entered
+	TextInputV3ContentHintMultiline             TextInputV3ContentHint = 0x200  // The text input is multiline
+	TextInputV3ContentHintOnScreenInputProvided TextInputV3ContentHint = 0x400  // An on-screen way to fill in the input is already provided by the client
+	TextInputV3ContentHintNoEmoji               TextInputV3ContentHint = 0x800  // Prefer not offering emoji support
+	TextInputV3ContentHintPreeditShown          TextInputV3ContentHint = 0x1000 // The text input will display preedit text in place
 )
 
 func (v TextInputV3ContentHint) String() string {
@@ -271,6 +326,73 @@ func (v TextInputV3ContentPurpose) String() string {
 		return fmt.Sprintf("TextInputV3ContentPurpose(%d)", v)
 	}
 	return strTextInputV3ContentPurpose[idxTextInputV3ContentPurpose[v]:idxTextInputV3ContentPurpose[v+1]]
+}
+
+type TextInputV3Error int32
+
+const (
+	TextInputV3ErrorInvalidAction TextInputV3Error = 0 // An invalid or duplicate action was specified
+)
+
+const strTextInputV3Error = "invalid_action"
+
+var idxTextInputV3Error = [...]uint8{0, 14}
+
+func (v TextInputV3Error) String() string {
+	if v < 0 || v >= TextInputV3Error(len(idxTextInputV3Error)-1) {
+		return fmt.Sprintf("TextInputV3Error(%d)", v)
+	}
+	return strTextInputV3Error[idxTextInputV3Error[v]:idxTextInputV3Error[v+1]]
+}
+
+// # Action
+//
+// A possible action to perform on a text input.
+//
+// The submit action is intended for input entries that expect some sort of
+// activation after user interaction, e.g. the URL entry in a browser.
+type TextInputV3Action int32
+
+const (
+	TextInputV3ActionNone   TextInputV3Action = 0 // No action
+	TextInputV3ActionSubmit TextInputV3Action = 1 // The action is submitted
+)
+
+const strTextInputV3Action = "nonesubmit"
+
+var idxTextInputV3Action = [...]uint8{0, 4, 10}
+
+func (v TextInputV3Action) String() string {
+	if v < 0 || v >= TextInputV3Action(len(idxTextInputV3Action)-1) {
+		return fmt.Sprintf("TextInputV3Action(%d)", v)
+	}
+	return strTextInputV3Action[idxTextInputV3Action[v]:idxTextInputV3Action[v+1]]
+}
+
+// # Preedit style hint
+//
+// Style hints for the preedit string.
+type TextInputV3PreeditHint int32
+
+const (
+	TextInputV3PreeditHintWhole         TextInputV3PreeditHint = 1 // Simple pre-edit text style, typically underlined
+	TextInputV3PreeditHintSelection     TextInputV3PreeditHint = 2 // Hint for a selected piece of text, e.g. per-character navigation and composition
+	TextInputV3PreeditHintPrediction    TextInputV3PreeditHint = 3 // Predicted text, not typed by the user
+	TextInputV3PreeditHintPrefix        TextInputV3PreeditHint = 4 // Prefixed text not being currently edited, e.g. prior to a 'selection' section
+	TextInputV3PreeditHintSuffix        TextInputV3PreeditHint = 5 // Suffixed text not being currently edited, e.g. after a 'selection' section
+	TextInputV3PreeditHintSpellingError TextInputV3PreeditHint = 6 // Spelling error
+	TextInputV3PreeditHintComposeError  TextInputV3PreeditHint = 7 // Wrong composition, e.g. user input that can not be transliterated
+)
+
+const strTextInputV3PreeditHint = "wholeselectionpredictionprefixsuffixspelling_errorcompose_error"
+
+var mapTextInputV3PreeditHint = map[TextInputV3PreeditHint]string{1: strTextInputV3PreeditHint[0:5], 2: strTextInputV3PreeditHint[5:14], 3: strTextInputV3PreeditHint[14:24], 4: strTextInputV3PreeditHint[24:30], 5: strTextInputV3PreeditHint[30:36], 6: strTextInputV3PreeditHint[36:50], 7: strTextInputV3PreeditHint[50:63]}
+
+func (v TextInputV3PreeditHint) String() string {
+	if str, ok := mapTextInputV3PreeditHint[v]; ok {
+		return str
+	}
+	return fmt.Sprintf("TextInputV3PreeditHint(%d)", v)
 }
 
 func dispatchTextInputV3Enter(O wl.Object, M wl.Message) error {
@@ -425,6 +547,90 @@ func dispatchTextInputV3Done(O wl.Object, M wl.Message) error {
 	var R error
 	if F != nil {
 		R = F(O.GetData(), TextInputV3(O), serial)
+	}
+	return R
+}
+
+func dispatchTextInputV3Action(O wl.Object, M wl.Message) error {
+	action, err := M.ReadUint()
+	if err != nil {
+		return err
+	}
+	serial, err := M.ReadUint()
+	if err != nil {
+		return err
+	}
+
+	L, K := O.GetListener().(TextInputV3Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "action", uint32(action), serial)
+		return nil
+	}
+
+	F := L.Action
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "action", uint32(action), serial)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV3(O), TextInputV3Action(action), serial)
+	}
+	return R
+}
+
+func dispatchTextInputV3Language(O wl.Object, M wl.Message) error {
+	language, err := M.ReadString(false)
+	if err != nil {
+		return err
+	}
+
+	L, K := O.GetListener().(TextInputV3Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "language", language)
+		return nil
+	}
+
+	F := L.Language
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "language", language)
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV3(O), language)
+	}
+	return R
+}
+
+func dispatchTextInputV3PreeditHint(O wl.Object, M wl.Message) error {
+	start, err := M.ReadUint()
+	if err != nil {
+		return err
+	}
+	end, err := M.ReadUint()
+	if err != nil {
+		return err
+	}
+	hint, err := M.ReadUint()
+	if err != nil {
+		return err
+	}
+
+	L, K := O.GetListener().(TextInputV3Listener)
+	if !K && O.Debug() {
+		M.DebugEvent(O.GetDisplay(), true, "preedit_hint", start, end, uint32(hint))
+		return nil
+	}
+
+	F := L.PreeditHint
+	if O.Debug() {
+		M.DebugEvent(O.GetDisplay(), F == nil, "preedit_hint", start, end, uint32(hint))
+	}
+
+	var R error
+	if F != nil {
+		R = F(O.GetData(), TextInputV3(O), start, end, TextInputV3PreeditHint(hint))
 	}
 	return R
 }
@@ -624,6 +830,19 @@ func (S *TextInputV3) SetContentType(hint TextInputV3ContentHint, purpose TextIn
 // the text input does not support describing the cursor area. If the
 // empty values get applied, subsequent attempts to change them may have
 // no effect.
+//
+// As of version 2, the zwp_text_input_v3.commit request does not apply
+// values sent with this request. Instead, it stores them in a separate
+// "committed" area. The committed values, if still valid, get applied on
+// the next wl_surface.commit request on the surface with text-input focus.
+// Both committed and applied values get invalidated on:
+//
+// - the next committed enable or disable request, or
+// - a change of the focused surface of the text-input (leave or enter events).
+//
+// This double stage application allows the compositor to position
+// the input method popup in the same frame as the contents
+// of the text on the surface are updated.
 func (S *TextInputV3) SetCursorRectangle(x int32, y int32, width int32, height int32) {
 	O := (*wl.Object)(S)
 	M := wl.NewMessage(0)
@@ -672,6 +891,66 @@ func (S *TextInputV3) Commit() {
 
 	if O.Debug() {
 		M.DebugRequest(O.GetDisplay(), "commit")
+	}
+}
+
+// # Set the available actions
+//
+// Set the actions available for this text input.
+//
+// Values set with this request are double-buffered. They will get applied
+// on the next zwp_text_input_v3.commit request.
+//
+// If the available_actions array contains the none action, or contains the
+// same action multiple times, the compositor must raise the invalid_action
+// protocol error.
+//
+// Initially, no actions are available.
+func (S *TextInputV3) SetAvailableActions(availableActions []byte) {
+	O := (*wl.Object)(S)
+	M := wl.NewMessage(0)
+	M.WriteArray(availableActions)
+	M.WriteHeader(O.GetId(), 8)
+	O.Enqueue(M)
+
+	if O.Debug() {
+		M.DebugRequest(O.GetDisplay(), "set_available_actions", availableActions)
+	}
+}
+
+// # Show input panel
+//
+// Requests an input panel to be shown (e.g. a on-screen keyboard).
+//
+// This request only hints the desired interaction pattern from the
+// client side, and its effect may be ignored by compositors given
+// other environmental factors. Repeated calls will be ignored.
+func (S *TextInputV3) ShowInputPanel() {
+	O := (*wl.Object)(S)
+	M := wl.NewMessage(0)
+	M.WriteHeader(O.GetId(), 9)
+	O.Enqueue(M)
+
+	if O.Debug() {
+		M.DebugRequest(O.GetDisplay(), "show_input_panel")
+	}
+}
+
+// # Hide input panel
+//
+// Requests an input panel to be hidden.
+//
+// This request only hints the desired interaction pattern from the
+// client side, and its effect may be ignored by compositors given
+// other environmental factors. Repeated calls will be ignored.
+func (S *TextInputV3) HideInputPanel() {
+	O := (*wl.Object)(S)
+	M := wl.NewMessage(0)
+	M.WriteHeader(O.GetId(), 10)
+	O.Enqueue(M)
+
+	if O.Debug() {
+		M.DebugRequest(O.GetDisplay(), "hide_input_panel")
 	}
 }
 

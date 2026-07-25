@@ -483,6 +483,11 @@ var DrmLeaseRequestV1Interface = wl.Interface{
 	Name:     "wp_drm_lease_request_v1",
 }
 
+// Destroy renders the DrmLeaseRequestV1 inert and prepares to recycle its ID.
+func (o *DrmLeaseRequestV1) Destroy() {
+	(*wl.Object)(o).Destroy()
+}
+
 func errorStrDrmLeaseRequestV1(code uint32) string {
 	return DrmLeaseRequestV1Error(code).String()
 }

@@ -82,11 +82,26 @@ func (S *DecorationManagerV1) Destroy() {
 //
 // Create a new decoration object associated with the given toplevel.
 //
-// Creating an xdg_toplevel_decoration from an xdg_toplevel which has a
-// buffer attached or committed is a client error, and any attempts by a
-// client to attach or manipulate a buffer prior to the first
-// xdg_toplevel_decoration.configure event must also be treated as
-// errors.
+// For objects of version 1, creating an xdg_toplevel_decoration from an
+// xdg_toplevel which has a buffer attached or committed is a client
+// error, and any attempts by a client to attach or manipulate a buffer
+// prior to the first xdg_toplevel_decoration.configure event must also be
+// treated as errors.
+//
+// For objects of version 2 or newer, creating an xdg_toplevel_decoration
+// from an xdg_toplevel which has a buffer attached or committed is
+// allowed. The initial decoration mode of the surface if a buffer is
+// already attached depends on whether a xdg_toplevel_decoration object
+// has been associated with the surface or not prior to this request.
+//
+// If an xdg_toplevel_decoration was associated with the surface, then
+// destroyed without a surface commit, the previous decoration mode is
+// retained.
+//
+// If no xdg_toplevel_decoration was associated with the surface prior to
+// this request, or if a surface commit has been performed after a previous
+// xdg_toplevel_decoration object associated with the surface was
+// destroyed, the decoration mode is assumed to be client-side.
 func (S *DecorationManagerV1) GetToplevelDecoration(toplevel xdg.Toplevel) ToplevelDecorationV1 {
 	O := (*wl.Object)(S)
 	M := wl.NewMessage(0)
@@ -213,7 +228,8 @@ func dispatchToplevelDecorationV1Configure(O wl.Object, M wl.Message) error {
 // # Destroy the decoration object
 //
 // Switch back to a mode without any server-side decorations at the next
-// commit.
+// commit, unless a new xdg_toplevel_decoration is created for the surface
+// first.
 func (S *ToplevelDecorationV1) Destroy() {
 	O := (*wl.Object)(S)
 	M := wl.NewMessage(0)

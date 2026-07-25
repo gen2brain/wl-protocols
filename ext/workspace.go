@@ -301,7 +301,7 @@ type WorkspaceGroupHandleV1Listener struct {
 	//
 	// This event is emitted whenever a workspace is assigned to this group.
 	// A workspace may only ever be assigned to a single group at a single point
-	// in time, but can be re-assigned during it's lifetime.
+	// in time, but can be re-assigned during its lifetime.
 	WorkspaceEnter func(data any, self WorkspaceGroupHandleV1, workspace WorkspaceHandleV1) error
 
 	// # Workspace removed from workspace group
@@ -552,10 +552,10 @@ type WorkspaceHandleV1Listener struct {
 	//
 	// If this event is emitted, it will be send immediately after the
 	// ext_workspace_handle_v1 is created or when an id is assigned to
-	// a workspace (at most once during it's lifetime).
+	// a workspace (at most once during its lifetime).
 	//
 	// An id will never change during the lifetime of the `ext_workspace_handle_v1`
-	// and is guaranteed to be unique during it's lifetime.
+	// and is guaranteed to be unique during its lifetime.
 	//
 	// Ids are not human-readable and shouldn't be displayed, use `name` for that purpose.
 	//
