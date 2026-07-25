@@ -32,6 +32,7 @@ import _ "codeberg.org/tesselslate/wl"
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace wp -out wp/tearing_control.go internal/staging/tearing-control/tearing-control-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace xdg -out xdg/activation.go internal/staging/xdg-activation/xdg-activation-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace xdg -out xdg/dialog.go internal/staging/xdg-dialog/xdg-dialog-v1.xml
+//go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace xdg -out xdg/session_management.go internal/staging/xdg-session-management/xdg-session-management-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace xdg -out xdg/system_bell.go internal/staging/xdg-system-bell/xdg-system-bell-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace xdg -out xdg/toplevel_drag.go internal/staging/xdg-toplevel-drag/xdg-toplevel-drag-v1.xml
 //go:generate go run codeberg.org/tesselslate/wl/cmd/scanner -namespace xdg -out xdg/toplevel_icon.go internal/staging/xdg-toplevel-icon/xdg-toplevel-icon-v1.xml
