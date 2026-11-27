@@ -24,7 +24,7 @@ package xdg
 import (
 	"fmt"
 
-	"codeberg.org/tesselslate/wl"
+	"github.com/gen2brain/wl"
 )
 
 // # Create dialogs related to other toplevels

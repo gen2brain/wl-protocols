@@ -25,7 +25,7 @@ package ext
 import (
 	"fmt"
 
-	"codeberg.org/tesselslate/wl"
+	"github.com/gen2brain/wl"
 )
 
 // # Manager to inform clients and begin capturing

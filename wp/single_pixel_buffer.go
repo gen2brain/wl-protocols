@@ -21,7 +21,7 @@
 
 package wp
 
-import "codeberg.org/tesselslate/wl"
+import "github.com/gen2brain/wl"
 
 // # Global factory for single-pixel buffers
 //

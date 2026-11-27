@@ -29,7 +29,7 @@ package wp
 import (
 	"fmt"
 
-	"codeberg.org/tesselslate/wl"
+	"github.com/gen2brain/wl"
 )
 
 // # Color manager singleton

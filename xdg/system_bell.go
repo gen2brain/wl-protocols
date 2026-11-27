@@ -21,7 +21,7 @@
 
 package xdg
 
-import "codeberg.org/tesselslate/wl"
+import "github.com/gen2brain/wl"
 
 // # System bell
 //

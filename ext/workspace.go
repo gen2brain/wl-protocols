@@ -28,7 +28,7 @@ package ext
 import (
 	"fmt"
 
-	"codeberg.org/tesselslate/wl"
+	"github.com/gen2brain/wl"
 )
 
 // # List and control workspaces

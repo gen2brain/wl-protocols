@@ -23,8 +23,8 @@ package wp
 import (
 	"fmt"
 
-	"codeberg.org/tesselslate/wl"
-	"codeberg.org/tesselslate/wl-protocols/zwp"
+	"github.com/gen2brain/wl"
+	"github.com/gen2brain/wl-protocols/zwp"
 )
 
 // # Cursor shape manager

@@ -23,7 +23,7 @@
 
 package zwp
 
-import "codeberg.org/tesselslate/wl"
+import "github.com/gen2brain/wl"
 
 // # Touchpad gestures
 //

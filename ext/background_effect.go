@@ -27,7 +27,7 @@ package ext
 import (
 	"fmt"
 
-	"codeberg.org/tesselslate/wl"
+	"github.com/gen2brain/wl"
 )
 
 // # Background effect factory

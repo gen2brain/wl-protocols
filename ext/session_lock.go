@@ -23,7 +23,7 @@ package ext
 import (
 	"fmt"
 
-	"codeberg.org/tesselslate/wl"
+	"github.com/gen2brain/wl"
 )
 
 // # Used to lock the session

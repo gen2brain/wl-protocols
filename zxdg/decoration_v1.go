@@ -24,8 +24,8 @@ package zxdg
 import (
 	"fmt"
 
-	"codeberg.org/tesselslate/wl"
-	"codeberg.org/tesselslate/wl-protocols/xdg"
+	"github.com/gen2brain/wl"
+	"github.com/gen2brain/wl-protocols/xdg"
 )
 
 // # Window decoration manager

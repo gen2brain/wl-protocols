@@ -1,4 +1,4 @@
-codeberg.org/tesselslate/wl v0.4.26 h1:EqA7Ix/ZU/T95zCm8ce6xWiAi4J+PdV/lAOjA3wUAsM=
-codeberg.org/tesselslate/wl v0.4.26/go.mod h1:9eLDoCveYvMpKcUIqig1ctVKrQm5f8aoCHlgDWvyf/U=
+github.com/gen2brain/wl v0.5.26 h1:/NtwQWZzz7a2dS83sDnzTxGReko0wbRTSwyghiqfHcs=
+github.com/gen2brain/wl v0.5.26/go.mod h1:C2Zz79m7b5Q5x0wEjO32kxGsrMWjlDvPQc1wZtD4pB4=
 golang.org/x/sys v0.25.0 h1:r+8e+loiHxRqhXVl6ML1nO3l1+oFoWbnlu2Ehimmi34=
 golang.org/x/sys v0.25.0/go.mod h1:/VUhepiaJMQUp4+oa/7Zr1D23ma6VTLIYjOOTFZPUcA=

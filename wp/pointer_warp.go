@@ -22,7 +22,7 @@
 
 package wp
 
-import "codeberg.org/tesselslate/wl"
+import "github.com/gen2brain/wl"
 
 // # Reposition the pointer to a location on a surface
 //

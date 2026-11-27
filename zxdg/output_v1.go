@@ -21,7 +21,7 @@
 
 package zxdg
 
-import "codeberg.org/tesselslate/wl"
+import "github.com/gen2brain/wl"
 
 // # Manage xdg_output objects
 //

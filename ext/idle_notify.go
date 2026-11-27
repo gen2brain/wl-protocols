@@ -22,7 +22,7 @@
 
 package ext
 
-import "codeberg.org/tesselslate/wl"
+import "github.com/gen2brain/wl"
 
 // # Idle notification manager
 //

@@ -25,7 +25,7 @@ package xdg
 import (
 	"fmt"
 
-	"codeberg.org/tesselslate/wl"
+	"github.com/gen2brain/wl"
 )
 
 // # Interface for activating surfaces

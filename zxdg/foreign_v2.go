@@ -24,7 +24,7 @@ package zxdg
 import (
 	"fmt"
 
-	"codeberg.org/tesselslate/wl"
+	"github.com/gen2brain/wl"
 )
 
 // # Interface for exporting surfaces

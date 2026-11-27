@@ -24,7 +24,7 @@ package zwp
 import (
 	"fmt"
 
-	"codeberg.org/tesselslate/wl"
+	"github.com/gen2brain/wl"
 )
 
 // # Context object for keyboard grab_manager

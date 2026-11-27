@@ -24,7 +24,7 @@ package zwp
 import (
 	"fmt"
 
-	"codeberg.org/tesselslate/wl"
+	"github.com/gen2brain/wl"
 )
 
 // # Factory for creating dmabuf-based wl_buffers
